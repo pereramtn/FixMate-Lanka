@@ -10,6 +10,10 @@ const cors = require("cors");
 const helmet = require("helmet");
 const morgan = require("morgan");
 const { rateLimit } = require("express-rate-limit");
+const authRoutes = require("./routes/authRoutes");
+const adminRoutes = require("./routes/adminRoutes");
+const categoryRoutes = require("./routes/categoryRoutes");
+const providerRoutes = require("./routes/providerRoutes");
 
 // Import database connection
 const connectDB = require("./config/db");
@@ -54,6 +58,15 @@ const apiLimiter = rateLimit({
 });
 
 app.use("/api", apiLimiter);
+
+// Authentication Routes
+app.use("/api/auth", authRoutes);
+
+// Admin Management Routes
+app.use("/api/admin", adminRoutes);
+
+app.use("/api/categories", categoryRoutes);
+app.use("/api/providers", providerRoutes);
 
 // ROOT ROUTE
 
