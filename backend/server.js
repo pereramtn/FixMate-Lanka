@@ -1,0 +1,145 @@
+
+// FIXMATE LANKA - MAIN SERVER
+
+// Load environment variables
+require("dotenv").config();
+
+// Import packages
+const express = require("express");
+const cors = require("cors");
+const helmet = require("helmet");
+const morgan = require("morgan");
+const { rateLimit } = require("express-rate-limit");
+
+// Import database connection
+const connectDB = require("./config/db");
+
+// Initialize Express application
+const app = express();
+
+// SECURITY MIDDLEWARE
+
+app.use(helmet());
+
+app.use(cors({
+    origin: process.env.CLIENT_URL || "http://localhost:5500",
+    credentials: true
+}));
+
+// REQUEST MIDDLEWARE
+
+app.use(express.json({ limit: "10kb" }));
+
+app.use(express.urlencoded({
+    extended: true,
+    limit: "10kb"
+}));
+
+// HTTP request logging
+if (process.env.NODE_ENV === "development") {
+    app.use(morgan("dev"));
+}
+
+// API RATE LIMITING
+
+const apiLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 100,
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+    message: {
+        success: false,
+        message: "Too many requests. Please try again later."
+    }
+});
+
+app.use("/api", apiLimiter);
+
+// ROOT ROUTE
+
+app.get("/", (req, res) => {
+    res.status(200).json({
+        success: true,
+        message: "Welcome to FixMate Lanka API!",
+        version: "1.0.0",
+        status: "Running"
+    });
+});
+
+// HEALTH CHECK ROUTE
+
+app.get("/api/health", (req, res) => {
+
+    const mongoose = require("mongoose");
+
+    const databaseConnected =
+        mongoose.connection.readyState === 1;
+
+    res.status(databaseConnected ? 200 : 503).json({
+        success: databaseConnected,
+        message: databaseConnected
+            ? "FixMate Lanka API is running successfully!"
+            : "Database connection is unavailable.",
+        server: "Running",
+        database: databaseConnected
+            ? "Connected"
+            : "Disconnected",
+        timestamp: new Date().toISOString()
+    });
+});
+
+// 404 - ROUTE NOT FOUND
+
+app.use((req, res) => {
+    res.status(404).json({
+        success: false,
+        message: "API endpoint not found."
+    });
+});
+
+// GLOBAL ERROR HANDLER
+app.use((err, req, res, next) => {
+
+    console.error("Server Error:", err);
+
+    res.status(err.statusCode || 500).json({
+        success: false,
+        message: err.statusCode
+            ? err.message
+            : "Internal Server Error."
+    });
+});
+
+// START SERVER
+
+const PORT = process.env.PORT || 5000;
+
+const startServer = async () => {
+
+    try {
+
+        // Connect to MongoDB first
+        await connectDB();
+
+        // Start Express server
+        app.listen(PORT, () => {
+
+            console.log("------------------------------------");
+            console.log("FIXMATE LANKA BACKEND");
+            console.log("------------------------------------");
+            console.log(`Server running on port ${PORT}`);
+            console.log(`Environment: ${process.env.NODE_ENV}`);
+            console.log("MongoDB: Connected");
+            console.log("------------------------------------");
+
+        });
+
+    } catch (error) {
+
+        console.error("Server Startup Failed:", error.message);
+        process.exit(1);
+
+    }
+};
+
+startServer();
