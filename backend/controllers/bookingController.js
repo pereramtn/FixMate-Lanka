@@ -318,10 +318,77 @@ const respondToBooking = async (req, res) => {
 };
 
 
+const updateBookingProgress = async (req, res) => {
+    try {
+        const { status } = req.body;
+        const { id } = req.params;
+
+        if (!mongoose.isValidObjectId(id)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid booking ID."
+            });
+        }
+
+        if (!["in_progress", "completed"].includes(status)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid booking progress status."
+            });
+        }
+
+        // Only allow valid status transitions
+        const allowedPreviousStatus =
+            status === "in_progress" ? "accepted" : "in_progress";
+
+        const booking = await Booking.findOneAndUpdate(
+            {
+                _id: id,
+                provider: req.user._id,
+                status: allowedPreviousStatus
+            },
+            {
+                $set: { status }
+            },
+            {
+                new: true,
+                runValidators: true
+            }
+        )
+            .populate("customer", "fullName email phone")
+            .populate("provider", "fullName phone")
+            .populate("category", "name");
+
+        if (!booking) {
+            return res.status(400).json({
+                success: false,
+                message: "Booking not found or invalid status transition."
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: `Booking marked as ${status.replace("_", " ")}.`,
+            booking
+        });
+
+    } catch (error) {
+        console.error("Update Booking Progress Error:", error.message);
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to update booking progress."
+        });
+    }
+};
+
+
+
 module.exports = {
     createBooking,
     getProviderBookings,
     respondToBooking,
     getMyBookings,
-    cancelMyBooking
+    cancelMyBooking,
+    updateBookingProgress
 };

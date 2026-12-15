@@ -7,7 +7,8 @@ const {
     getProviderBookings,
     respondToBooking,
     getMyBookings,
-    cancelMyBooking
+    cancelMyBooking,
+    updateBookingProgress
 } = require("../controllers/bookingController");
 
 const {
@@ -53,6 +54,14 @@ router.patch(
     protect,
     authorizeRoles("customer"),
     cancelMyBooking
+);
+
+// Provider updates booking progress
+router.patch(
+    "/:id/progress",
+    protect,
+    authorizeRoles("provider"),
+    updateBookingProgress
 );
 
 module.exports = router;
