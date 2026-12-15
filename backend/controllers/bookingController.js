@@ -1,0 +1,327 @@
+
+const mongoose = require("mongoose");
+const Booking = require("../models/Booking");
+const User = require("../models/User");
+const Category = require("../models/Category");
+
+// @desc    Create a service booking
+// @route   POST /api/bookings
+// @access  Customer
+const createBooking = async (req, res) => {
+    try {
+        const {
+            provider,
+            category,
+            serviceTitle,
+            description,
+            serviceLocation,
+            preferredDate,
+            preferredTime,
+            estimatedBudget
+        } = req.body;
+
+        if (
+            !provider ||
+            !category ||
+            !serviceTitle ||
+            !description ||
+            !serviceLocation?.address ||
+            !serviceLocation?.city ||
+            !serviceLocation?.district ||
+            !preferredDate ||
+            !preferredTime
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Please provide all required booking details."
+            });
+        }
+
+        if (
+            !mongoose.isValidObjectId(provider) ||
+            !mongoose.isValidObjectId(category)
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid provider or category ID."
+            });
+        }
+
+        const providerUser = await User.findOne({
+            _id: provider,
+            role: "provider",
+            accountStatus: "active",
+            providerVerificationStatus: "approved"
+        });
+
+        if (!providerUser) {
+            return res.status(404).json({
+                success: false,
+                message: "Verified service provider not found."
+            });
+        }
+
+        const categoryExists = await Category.findOne({
+            _id: category,
+            isActive: true
+        });
+
+        if (!categoryExists) {
+            return res.status(404).json({
+                success: false,
+                message: "Service category not found."
+            });
+        }
+
+        const selectedDate = new Date(preferredDate);
+
+        if (Number.isNaN(selectedDate.getTime()) || selectedDate <= new Date()) {
+            return res.status(400).json({
+                success: false,
+                message: "Please select a valid future date."
+            });
+        }
+
+        if (
+            estimatedBudget !== undefined &&
+            (!Number.isFinite(Number(estimatedBudget)) ||
+                Number(estimatedBudget) < 0)
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Please provide a valid estimated budget."
+            });
+        }
+
+        const booking = await Booking.create({
+            customer: req.user._id,
+            provider,
+            category,
+            serviceTitle,
+            description,
+            serviceLocation,
+            preferredDate: selectedDate,
+            preferredTime,
+            estimatedBudget: estimatedBudget ?? 0
+        });
+
+        const populatedBooking = await Booking.findById(booking._id)
+            .populate("customer", "fullName email phone")
+            .populate("provider", "fullName email phone")
+            .populate("category", "name slug");
+
+        return res.status(201).json({
+            success: true,
+            message: "Service request submitted successfully.",
+            booking: populatedBooking
+        });
+
+    } catch (error) {
+        console.error("Create Booking Error:", error.message);
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to submit service request."
+        });
+    }
+};
+
+
+
+// @desc    Get customer's bookings
+// @route   GET /api/bookings/my-bookings
+// @access  Customer
+
+const getMyBookings = async (req, res) => {
+    try {
+        const bookings = await Booking.find({
+            customer: req.user._id
+        })
+            .populate("provider", "fullName phone email providerProfile")
+            .populate("category", "name slug")
+            .sort({ createdAt: -1 });
+
+        return res.status(200).json({
+            success: true,
+            count: bookings.length,
+            bookings
+        });
+
+    } catch (error) {
+        console.error("Get My Bookings Error:", error.message);
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to retrieve your bookings."
+        });
+    }
+};
+
+
+// @desc    Cancel customer's booking
+// @route   PATCH /api/bookings/:id/cancel
+// @access  Customer
+
+const cancelMyBooking = async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        if (!mongoose.isValidObjectId(id)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid booking ID."
+            });
+        }
+
+        const booking = await Booking.findOneAndUpdate(
+            {
+                _id: id,
+                customer: req.user._id,
+                status: { $in: ["pending", "accepted"] }
+            },
+            {
+                $set: { status: "cancelled" }
+            },
+            {
+                new: true,
+                runValidators: true
+            }
+        )
+            .populate("provider", "fullName phone email")
+            .populate("category", "name");
+
+        if (!booking) {
+            return res.status(400).json({
+                success: false,
+                message: "Booking cannot be found or is no longer cancellable."
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "Booking cancelled successfully.",
+            booking
+        });
+
+    } catch (error) {
+        console.error("Cancel Booking Error:", error.message);
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to cancel booking."
+        });
+    }
+};
+
+
+
+
+const getProviderBookings = async (req, res) => {
+    try {
+        const bookings = await Booking.find({
+            provider: req.user._id
+        })
+            .populate("customer", "fullName email phone")
+            .populate("category", "name slug")
+            .sort({ createdAt: -1 });
+
+        return res.status(200).json({
+            success: true,
+            count: bookings.length,
+            bookings
+        });
+
+    } catch (error) {
+        console.error("Get Provider Bookings Error:", error.message);
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to retrieve bookings."
+        });
+    }
+};
+
+
+const respondToBooking = async (req, res) => {
+    try {
+        const { status, providerResponse } = req.body;
+        const { id } = req.params;
+
+        if (!mongoose.isValidObjectId(id)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid booking ID."
+            });
+        }
+
+        if (!["accepted", "rejected"].includes(status)) {
+            return res.status(400).json({
+                success: false,
+                message: "Status must be accepted or rejected."
+            });
+        }
+
+        const booking = await Booking.findOne({
+            _id: id,
+            provider: req.user._id
+        });
+
+        if (!booking) {
+            return res.status(404).json({
+                success: false,
+                message: "Booking not found."
+            });
+        }
+
+        if (booking.status !== "pending") {
+            return res.status(400).json({
+                success: false,
+                message: "This booking has already been processed."
+            });
+        }
+
+        if (
+            providerResponse !== undefined &&
+            (typeof providerResponse !== "string" ||
+                providerResponse.trim().length > 500)
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid provider response."
+            });
+        }
+
+        booking.status = status;
+        booking.providerResponse = providerResponse?.trim() || "";
+
+        await booking.save();
+
+        const updatedBooking = await Booking.findById(booking._id)
+            .populate("customer", "fullName email phone")
+            .populate("provider", "fullName email phone")
+            .populate("category", "name slug");
+
+        return res.status(200).json({
+            success: true,
+            message: `Booking ${status} successfully.`,
+            booking: updatedBooking
+        });
+
+    } catch (error) {
+        console.error("Respond to Booking Error:", error.message);
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to update booking."
+        });
+    }
+};
+
+
+module.exports = {
+    createBooking,
+    getProviderBookings,
+    respondToBooking,
+    getMyBookings,
+    cancelMyBooking
+};
