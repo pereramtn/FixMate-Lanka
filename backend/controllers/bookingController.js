@@ -3,6 +3,7 @@ const mongoose = require("mongoose");
 const Booking = require("../models/Booking");
 const User = require("../models/User");
 const Category = require("../models/Category");
+const createNotification = require("../utils/notificationHelper");
 
 // @desc    Create a service booking
 // @route   POST /api/bookings
@@ -110,6 +111,16 @@ const createBooking = async (req, res) => {
             .populate("provider", "fullName email phone")
             .populate("category", "name slug");
 
+        // Notify service provider about the new booking
+        await createNotification({
+            recipient: provider,
+            sender: req.user._id,
+            booking: booking._id,
+            title: "New Service Request",
+            message: `${req.user.fullName} has submitted a new service request: ${serviceTitle}.`,
+            type: "booking_request"
+        });
+
         return res.status(201).json({
             success: true,
             message: "Service request submitted successfully.",
@@ -195,6 +206,15 @@ const cancelMyBooking = async (req, res) => {
                 success: false,
                 message: "Booking cannot be found or is no longer cancellable."
             });
+            // Notify provider about booking cancellation
+await createNotification({
+    recipient: booking.provider,
+    sender: req.user._id,
+    booking: booking._id,
+    title: "Booking Cancelled",
+    message: `${req.user.fullName} has cancelled the service request: ${booking.serviceTitle}.`,
+    type: "booking_cancelled"
+});
         }
 
         return res.status(200).json({
@@ -301,6 +321,22 @@ const respondToBooking = async (req, res) => {
             .populate("provider", "fullName email phone")
             .populate("category", "name slug");
 
+        // Notify customer about provider's decision
+        await createNotification({
+            recipient: booking.customer,
+            sender: req.user._id,
+            booking: booking._id,
+            title: status === "accepted"
+                ? "Booking Accepted!"
+                : "Booking Rejected",
+            message: status === "accepted"
+                ? `${req.user.fullName} has accepted your service request: ${booking.serviceTitle}.`
+                : `${req.user.fullName} has rejected your service request: ${booking.serviceTitle}.`,
+            type: status === "accepted"
+                ? "booking_accepted"
+                : "booking_rejected"
+        });
+
         return res.status(200).json({
             success: true,
             message: `Booking ${status} successfully.`,
@@ -363,8 +399,28 @@ const updateBookingProgress = async (req, res) => {
             return res.status(400).json({
                 success: false,
                 message: "Booking not found or invalid status transition."
+                
             });
         }
+
+        // Notify customer about job progress
+await createNotification({
+    recipient: booking.customer,
+    sender: req.user._id,
+    booking: booking._id,
+
+    title: status === "in_progress"
+        ? "Service Started!"
+        : "Service Completed!",
+
+    message: status === "in_progress"
+        ? `${req.user.fullName} has started your service: ${booking.serviceTitle}.`
+        : `${req.user.fullName} has completed your service: ${booking.serviceTitle}.`,
+
+    type: status === "in_progress"
+        ? "job_started"
+        : "job_completed"
+});
 
         return res.status(200).json({
             success: true,
