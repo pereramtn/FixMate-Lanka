@@ -7,11 +7,9 @@ const createNotification = require("../utils/notificationHelper");
 const sendEmail = require("../utils/emailService");
 
 
-// ============================================
 // CREATE SERVICE BOOKING
 // POST /api/bookings
 // ACCESS: Customer
-// ============================================
 
 const createBooking = async (req, res) => {
     try {
@@ -206,11 +204,9 @@ const createBooking = async (req, res) => {
 };
 
 
-// ============================================
 // GET CUSTOMER BOOKINGS
 // GET /api/bookings/my-bookings
 // ACCESS: Customer
-// ============================================
 
 const getMyBookings = async (req, res) => {
     try {
@@ -238,12 +234,9 @@ const getMyBookings = async (req, res) => {
 };
 
 
-// ============================================
 // CANCEL CUSTOMER BOOKING
 // PATCH /api/bookings/:id/cancel
 // ACCESS: Customer
-// ============================================
-
 const cancelMyBooking = async (req, res) => {
     try {
         const { id } = req.params;
@@ -307,11 +300,9 @@ const cancelMyBooking = async (req, res) => {
 };
 
 
-// ============================================
 // GET PROVIDER BOOKINGS
 // GET /api/bookings/provider
 // ACCESS: Service Provider
-// ============================================
 
 const getProviderBookings = async (req, res) => {
     try {
@@ -650,9 +641,306 @@ const updateBookingProgress = async (req, res) => {
 };
 
 
-// ============================================
 // EXPORT CONTROLLERS
+
+
 // ============================================
+// GET ALL BOOKINGS (ADMIN)
+// GET /api/admin/bookings
+// ACCESS: Admin
+// ============================================
+
+const getAllBookings = async (req, res) => {
+    try {
+        const {
+            search,
+            status,
+            dateFrom,
+            dateTo,
+            page = 1,
+            limit = 10
+        } = req.query;
+
+        const filter = {};
+
+        // Filter by booking status
+        const allowedStatuses = [
+            "pending",
+            "accepted",
+            "rejected",
+            "cancelled",
+            "in_progress",
+            "completed"
+        ];
+
+        if (status) {
+            if (!allowedStatuses.includes(status)) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Invalid booking status."
+                });
+            }
+
+            filter.status = status;
+        }
+
+        // Search by service title or location
+        if (search && search.trim()) {
+            const searchRegex = new RegExp(
+                search.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+                "i"
+            );
+
+            filter.$or = [
+                { serviceTitle: searchRegex },
+                { "serviceLocation.city": searchRegex },
+                { "serviceLocation.district": searchRegex }
+            ];
+        }
+
+        // Filter by preferred date
+        if (dateFrom || dateTo) {
+            filter.preferredDate = {};
+
+            if (dateFrom) {
+                const from = new Date(dateFrom);
+
+                if (Number.isNaN(from.getTime())) {
+                    return res.status(400).json({
+                        success: false,
+                        message: "Invalid start date."
+                    });
+                }
+
+                filter.preferredDate.$gte = from;
+            }
+
+            if (dateTo) {
+                const to = new Date(dateTo);
+
+                if (Number.isNaN(to.getTime())) {
+                    return res.status(400).json({
+                        success: false,
+                        message: "Invalid end date."
+                    });
+                }
+
+                to.setHours(23, 59, 59, 999);
+                filter.preferredDate.$lte = to;
+            }
+
+            if (
+                dateFrom &&
+                dateTo &&
+                new Date(dateFrom) > new Date(dateTo)
+            ) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Start date cannot be after end date."
+                });
+            }
+        }
+
+        const currentPage = Math.max(1, parseInt(page, 10) || 1);
+
+        const perPage = Math.min(
+            50,
+            Math.max(1, parseInt(limit, 10) || 10)
+        );
+
+        const [bookings, totalBookings] = await Promise.all([
+            Booking.find(filter)
+                .populate("customer", "fullName email phone")
+                .populate("provider", "fullName email phone")
+                .populate("category", "name slug")
+                .sort({ createdAt: -1 })
+                .skip((currentPage - 1) * perPage)
+                .limit(perPage),
+
+            Booking.countDocuments(filter)
+        ]);
+
+        return res.status(200).json({
+            success: true,
+            count: bookings.length,
+            totalBookings,
+            totalPages: Math.ceil(totalBookings / perPage),
+            currentPage,
+            bookings
+        });
+
+    } catch (error) {
+        console.error("Get All Bookings Error:", error.message);
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to retrieve bookings."
+        });
+    }
+};
+
+// GET SINGLE BOOKING DETAILS (ADMIN)
+// GET /api/admin/bookings/:id
+// ACCESS: Admin
+
+const getBookingDetails = async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        if (!mongoose.isValidObjectId(id)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid booking ID."
+            });
+        }
+
+        const booking = await Booking.findById(id)
+            .populate("customer", "fullName email phone accountStatus")
+            .populate("provider", "fullName email phone providerVerificationStatus providerProfile averageRating")
+            .populate("category", "name slug description");
+
+        if (!booking) {
+            return res.status(404).json({
+                success: false,
+                message: "Booking not found."
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            booking
+        });
+
+    } catch (error) {
+        console.error("Get Booking Details Error:", error.message);
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to retrieve booking details."
+        });
+    }
+};
+
+
+// CANCEL BOOKING (ADMIN)
+// PATCH /api/bookings/admin/:id/cancel
+// ACCESS: Admin
+
+const adminCancelBooking = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { reason } = req.body;
+
+        if (!mongoose.isValidObjectId(id)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid booking ID."
+            });
+        }
+
+        if (
+            reason !== undefined &&
+            (
+                typeof reason !== "string" ||
+                reason.trim().length > 500
+            )
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Cancellation reason must not exceed 500 characters."
+            });
+        }
+
+        const booking = await Booking.findOneAndUpdate(
+            {
+                _id: id,
+                status: {
+                    $in: ["pending", "accepted"]
+                }
+            },
+            {
+                $set: {
+                    status: "cancelled",
+                    providerResponse: reason?.trim()
+                        ? `Cancelled by Admin: ${reason.trim()}`
+                        : "Cancelled by Admin."
+                }
+            },
+            {
+                returnDocument: "after",
+                runValidators: true
+            }
+        )
+            .populate("customer", "fullName email")
+            .populate("provider", "fullName email")
+            .populate("category", "name");
+
+        if (!booking) {
+            return res.status(400).json({
+                success: false,
+                message: "Booking not found or cannot be cancelled."
+            });
+        }
+
+        // Notify customer
+        await createNotification({
+            recipient: booking.customer._id,
+            sender: req.user._id,
+            booking: booking._id,
+            title: "Booking Cancelled by Admin",
+            message: `Your booking for ${booking.serviceTitle} has been cancelled by the administrator.`,
+            type: "booking_cancelled"
+        });
+
+        // Notify provider
+        await createNotification({
+            recipient: booking.provider._id,
+            sender: req.user._id,
+            booking: booking._id,
+            title: "Booking Cancelled by Admin",
+            message: `The booking for ${booking.serviceTitle} has been cancelled by the administrator.`,
+            type: "booking_cancelled"
+        });
+
+        // Notify customer by email
+        await sendEmail({
+            to: booking.customer.email,
+            subject: "Booking Cancelled - FixMate Lanka",
+            html: `
+                <div style="font-family: Arial, sans-serif; padding: 25px;">
+                    <h2 style="color: #A65324;">FixMate Lanka</h2>
+                    <h3>Your booking has been cancelled.</h3>
+                    <p>Hello ${booking.customer.fullName},</p>
+                    <p>Your booking for
+                        <strong>${booking.serviceTitle}</strong>
+                        has been cancelled by the administrator.
+                    </p>
+                    <p><strong>Reason:</strong>
+                        ${reason?.trim() || "No additional reason provided."}
+                    </p>
+                    <p>Thank you for using FixMate Lanka.</p>
+                </div>
+            `
+        });
+
+        return res.status(200).json({
+            success: true,
+            message: "Booking cancelled successfully by admin.",
+            booking
+        });
+
+    } catch (error) {
+        console.error("Admin Cancel Booking Error:", error.message);
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to cancel booking."
+        });
+    }
+};
+
+
+
 
 module.exports = {
     createBooking,
@@ -660,5 +948,8 @@ module.exports = {
     respondToBooking,
     getMyBookings,
     cancelMyBooking,
-    updateBookingProgress
+    updateBookingProgress,
+    getAllBookings,
+    getBookingDetails,
+    adminCancelBooking
 };

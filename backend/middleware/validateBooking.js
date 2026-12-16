@@ -99,7 +99,23 @@ const validateBookingId = [
     checkValidation
 ];
 
+
+// Admin cancellation validation
+const validateAdminCancellation = [
+    body("reason")
+        .optional({ values: "null" })
+        .isString()
+        .withMessage("Cancellation reason must be a string.")
+        .trim()
+        .isLength({ max: 500 })
+        .withMessage("Cancellation reason cannot exceed 500 characters."),
+
+    checkValidation
+];
+
+
 module.exports = {
     validateCreateBooking,
-    validateBookingId
+    validateBookingId,
+    validateAdminCancellation
 };

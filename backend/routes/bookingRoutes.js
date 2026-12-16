@@ -8,7 +8,10 @@ const {
     respondToBooking,
     getMyBookings,
     cancelMyBooking,
-    updateBookingProgress
+    updateBookingProgress,
+    getAllBookings,
+    getBookingDetails,
+    adminCancelBooking
 } = require("../controllers/bookingController");
 
 const {
@@ -18,7 +21,8 @@ const {
 
 const {
     validateCreateBooking,
-    validateBookingId
+    validateBookingId,
+    validateAdminCancellation
 } = require("../middleware/validateBooking");
 
 // Customer creates a service request
@@ -71,6 +75,35 @@ router.patch(
     authorizeRoles("provider"),
     validateBookingId,
     updateBookingProgress
+);
+
+// ADMIN BOOKING MANAGEMENT
+
+// Admin views all bookings
+router.get(
+    "/admin",
+    protect,
+    authorizeRoles("admin"),
+    getAllBookings
+);
+
+// Admin views individual booking details
+router.get(
+    "/admin/:id",
+    protect,
+    authorizeRoles("admin"),
+    validateBookingId,
+    getBookingDetails
+);
+
+// Admin cancels a booking
+router.patch(
+    "/admin/:id/cancel",
+    protect,
+    authorizeRoles("admin"),
+    validateBookingId,
+    validateAdminCancellation,
+    adminCancelBooking
 );
 
 module.exports = router;
