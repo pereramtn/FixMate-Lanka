@@ -6,9 +6,13 @@ const Category = require("../models/Category");
 const createNotification = require("../utils/notificationHelper");
 const sendEmail = require("../utils/emailService");
 
-// @desc    Create a service booking
-// @route   POST /api/bookings
-// @access  Customer
+
+// ============================================
+// CREATE SERVICE BOOKING
+// POST /api/bookings
+// ACCESS: Customer
+// ============================================
+
 const createBooking = async (req, res) => {
     try {
         const {
@@ -77,7 +81,10 @@ const createBooking = async (req, res) => {
 
         const selectedDate = new Date(preferredDate);
 
-        if (Number.isNaN(selectedDate.getTime()) || selectedDate <= new Date()) {
+        if (
+            Number.isNaN(selectedDate.getTime()) ||
+            selectedDate <= new Date()
+        ) {
             return res.status(400).json({
                 success: false,
                 message: "Please select a valid future date."
@@ -86,8 +93,10 @@ const createBooking = async (req, res) => {
 
         if (
             estimatedBudget !== undefined &&
-            (!Number.isFinite(Number(estimatedBudget)) ||
-                Number(estimatedBudget) < 0)
+            (
+                !Number.isFinite(Number(estimatedBudget)) ||
+                Number(estimatedBudget) < 0
+            )
         ) {
             return res.status(400).json({
                 success: false,
@@ -111,7 +120,6 @@ const createBooking = async (req, res) => {
             .populate("customer", "fullName email phone")
             .populate("provider", "fullName email phone")
             .populate("category", "name slug");
-
 
         // Send email notification to service provider
         await sendEmail({
@@ -149,11 +157,19 @@ const createBooking = async (req, res) => {
 
                     <p><strong>Estimated Budget:</strong> LKR ${populatedBooking.estimatedBudget}</p>
 
-                    <p><strong>Location:</strong> ${populatedBooking.serviceLocation.address}, ${populatedBooking.serviceLocation.city}, ${populatedBooking.serviceLocation.district}</p>
+                    <p>
+                        <strong>Location:</strong>
+                        ${populatedBooking.serviceLocation.address},
+                        ${populatedBooking.serviceLocation.city},
+                        ${populatedBooking.serviceLocation.district}
+                    </p>
 
                     <hr>
 
-                    <p>Please log in to your FixMate Lanka account to review and respond to this request.</p>
+                    <p>
+                        Please log in to your FixMate Lanka account
+                        to review and respond to this request.
+                    </p>
 
                     <p style="color: #777;">
                         Your Trusted Local Experts, Just a Click Away!
@@ -163,7 +179,6 @@ const createBooking = async (req, res) => {
             `
         });
 
-        
         // Notify service provider about the new booking
         await createNotification({
             recipient: provider,
@@ -191,10 +206,11 @@ const createBooking = async (req, res) => {
 };
 
 
-
-// @desc    Get customer's bookings
-// @route   GET /api/bookings/my-bookings
-// @access  Customer
+// ============================================
+// GET CUSTOMER BOOKINGS
+// GET /api/bookings/my-bookings
+// ACCESS: Customer
+// ============================================
 
 const getMyBookings = async (req, res) => {
     try {
@@ -222,9 +238,11 @@ const getMyBookings = async (req, res) => {
 };
 
 
-// @desc    Cancel customer's booking
-// @route   PATCH /api/bookings/:id/cancel
-// @access  Customer
+// ============================================
+// CANCEL CUSTOMER BOOKING
+// PATCH /api/bookings/:id/cancel
+// ACCESS: Customer
+// ============================================
 
 const cancelMyBooking = async (req, res) => {
     try {
@@ -254,21 +272,23 @@ const cancelMyBooking = async (req, res) => {
             .populate("provider", "fullName phone email")
             .populate("category", "name");
 
+        // Check whether the booking was found and cancelled
         if (!booking) {
             return res.status(400).json({
                 success: false,
                 message: "Booking cannot be found or is no longer cancellable."
             });
-            // Notify provider about booking cancellation
-await createNotification({
-    recipient: booking.provider,
-    sender: req.user._id,
-    booking: booking._id,
-    title: "Booking Cancelled",
-    message: `${req.user.fullName} has cancelled the service request: ${booking.serviceTitle}.`,
-    type: "booking_cancelled"
-});
         }
+
+        // Notify provider about booking cancellation
+        await createNotification({
+            recipient: booking.provider._id,
+            sender: req.user._id,
+            booking: booking._id,
+            title: "Booking Cancelled",
+            message: `${req.user.fullName} has cancelled the service request: ${booking.serviceTitle}.`,
+            type: "booking_cancelled"
+        });
 
         return res.status(200).json({
             success: true,
@@ -287,7 +307,11 @@ await createNotification({
 };
 
 
-
+// ============================================
+// GET PROVIDER BOOKINGS
+// GET /api/bookings/provider
+// ACCESS: Service Provider
+// ============================================
 
 const getProviderBookings = async (req, res) => {
     try {
@@ -314,6 +338,12 @@ const getProviderBookings = async (req, res) => {
     }
 };
 
+
+// ============================================
+// PROVIDER ACCEPT / REJECT BOOKING
+// PATCH /api/bookings/:id/respond
+// ACCESS: Service Provider
+// ============================================
 
 const respondToBooking = async (req, res) => {
     try {
@@ -355,8 +385,10 @@ const respondToBooking = async (req, res) => {
 
         if (
             providerResponse !== undefined &&
-            (typeof providerResponse !== "string" ||
-                providerResponse.trim().length > 500)
+            (
+                typeof providerResponse !== "string" ||
+                providerResponse.trim().length > 500
+            )
         ) {
             return res.status(400).json({
                 success: false,
@@ -390,6 +422,70 @@ const respondToBooking = async (req, res) => {
                 : "booking_rejected"
         });
 
+        // Send booking response email to customer
+        await sendEmail({
+            to: updatedBooking.customer.email,
+
+            subject: status === "accepted"
+                ? "Your Booking Has Been Accepted - FixMate Lanka"
+                : "Booking Update - FixMate Lanka",
+
+            html: `
+                <div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto; padding: 25px; border: 1px solid #eee; border-radius: 10px;">
+
+                    <h2 style="color: #A65324;">
+                        FixMate Lanka
+                    </h2>
+
+                    <h3>
+                        ${status === "accepted"
+                            ? "Your Booking Has Been Accepted!"
+                            : "Your Booking Request Has Been Rejected"}
+                    </h3>
+
+                    <p>Hello ${updatedBooking.customer.fullName},</p>
+
+                    <p>
+                        Your service request has been
+                        <strong>${status.toUpperCase()}</strong>
+                        by ${updatedBooking.provider.fullName}.
+                    </p>
+
+                    <hr>
+
+                    <h3>Booking Details</h3>
+
+                    <p><strong>Service:</strong> ${updatedBooking.serviceTitle}</p>
+
+                    <p><strong>Category:</strong> ${updatedBooking.category.name}</p>
+
+                    <p><strong>Provider:</strong> ${updatedBooking.provider.fullName}</p>
+
+                    <p><strong>Preferred Date:</strong> ${new Date(updatedBooking.preferredDate).toLocaleDateString("en-GB")}</p>
+
+                    <p><strong>Preferred Time:</strong> ${updatedBooking.preferredTime}</p>
+
+                    <p>
+                        <strong>Provider Response:</strong>
+                        ${updatedBooking.providerResponse || "No additional message."}
+                    </p>
+
+                    <hr>
+
+                    <p>
+                        ${status === "accepted"
+                            ? "Please log in to your FixMate Lanka account to view your booking details."
+                            : "You can explore other verified service providers on FixMate Lanka."}
+                    </p>
+
+                    <p style="color: #777;">
+                        Your Trusted Local Experts, Just a Click Away!
+                    </p>
+
+                </div>
+            `
+        });
+
         return res.status(200).json({
             success: true,
             message: `Booking ${status} successfully.`,
@@ -406,6 +502,12 @@ const respondToBooking = async (req, res) => {
     }
 };
 
+
+// ============================================
+// UPDATE BOOKING PROGRESS
+// PATCH /api/bookings/:id/progress
+// ACCESS: Service Provider
+// ============================================
 
 const updateBookingProgress = async (req, res) => {
     try {
@@ -452,28 +554,84 @@ const updateBookingProgress = async (req, res) => {
             return res.status(400).json({
                 success: false,
                 message: "Booking not found or invalid status transition."
-                
             });
         }
+        
+
+// Send job progress email to customer
+await sendEmail({
+    to: booking.customer.email,
+
+    subject: status === "in_progress"
+        ? "Your Service Has Started - FixMate Lanka"
+        : "Your Service Has Been Completed - FixMate Lanka",
+
+    html: `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto; padding: 25px; border: 1px solid #eee; border-radius: 10px;">
+
+            <h2 style="color: #A65324;">
+                FixMate Lanka
+            </h2>
+
+            <h3>
+                ${status === "in_progress"
+                    ? "Your Service Has Started!"
+                    : "Your Service Has Been Completed!"}
+            </h3>
+
+            <p>Hello ${booking.customer.fullName},</p>
+
+            <p>
+                ${status === "in_progress"
+                    ? "Your service provider has started working on your requested service."
+                    : "Your requested service has been successfully completed."}
+            </p>
+
+            <hr>
+
+            <h3>Booking Details</h3>
+
+            <p><strong>Service:</strong> ${booking.serviceTitle}</p>
+
+            <p><strong>Category:</strong> ${booking.category.name}</p>
+
+            <p><strong>Provider:</strong> ${booking.provider.fullName}</p>
+
+            <p><strong>Status:</strong> ${status.replace("_", " ").toUpperCase()}</p>
+
+            <hr>
+
+            <p>
+                Thank you for choosing FixMate Lanka!
+            </p>
+
+            <p style="color: #777;">
+                Your Trusted Local Experts, Just a Click Away!
+            </p>
+
+        </div>
+    `
+});
+
 
         // Notify customer about job progress
-await createNotification({
-    recipient: booking.customer,
-    sender: req.user._id,
-    booking: booking._id,
+        await createNotification({
+            recipient: booking.customer._id,
+            sender: req.user._id,
+            booking: booking._id,
 
-    title: status === "in_progress"
-        ? "Service Started!"
-        : "Service Completed!",
+            title: status === "in_progress"
+                ? "Service Started!"
+                : "Service Completed!",
 
-    message: status === "in_progress"
-        ? `${req.user.fullName} has started your service: ${booking.serviceTitle}.`
-        : `${req.user.fullName} has completed your service: ${booking.serviceTitle}.`,
+            message: status === "in_progress"
+                ? `${req.user.fullName} has started your service: ${booking.serviceTitle}.`
+                : `${req.user.fullName} has completed your service: ${booking.serviceTitle}.`,
 
-    type: status === "in_progress"
-        ? "job_started"
-        : "job_completed"
-});
+            type: status === "in_progress"
+                ? "job_started"
+                : "job_completed"
+        });
 
         return res.status(200).json({
             success: true,
@@ -492,6 +650,9 @@ await createNotification({
 };
 
 
+// ============================================
+// EXPORT CONTROLLERS
+// ============================================
 
 module.exports = {
     createBooking,
