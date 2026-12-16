@@ -1,6 +1,5 @@
 
 const express = require("express");
-
 const router = express.Router();
 
 const {
@@ -14,23 +13,29 @@ const {
     authorizeRoles
 } = require("../middleware/authMiddleware");
 
+const {
+    validateCreateReview,
+    validateProviderReviewId
+} = require("../middleware/validateReview");
 
-// PUBLIC ROUTES
-
-// Get reviews for a specific provider
-router.get("/provider/:providerId", getProviderReviews);
-
+// PUBLIC ROUTE
+router.get(
+    "/provider/:providerId",
+    validateProviderReviewId,
+    getProviderReviews
+);
 
 // CUSTOMER ROUTES
-
-// All routes below require customer authentication
 router.use(protect, authorizeRoles("customer"));
 
 // Create a review
-router.post("/", createReview);
+router.post(
+    "/",
+    validateCreateReview,
+    createReview
+);
 
 // Get logged-in customer's reviews
 router.get("/my-reviews", getMyReviews);
-
 
 module.exports = router;

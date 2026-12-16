@@ -13,14 +13,19 @@ const {
     authorizeRoles
 } = require("../middleware/authMiddleware");
 
+const {
+    validateRegister,
+    validateLogin
+} = require("../middleware/validateAuth");
+
 // Public Routes
-router.post("/register", registerUser);
-router.post("/login", loginUser);
+router.post("/register", validateRegister, registerUser);
+router.post("/login", validateLogin, loginUser);
 
 // Protected Route
 router.get("/me", protect, getMyProfile);
 
-// Example: Customer-only route
+// Customer-only Route
 router.get(
     "/customer-only",
     protect,

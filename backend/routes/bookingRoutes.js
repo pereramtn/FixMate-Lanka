@@ -16,11 +16,17 @@ const {
     authorizeRoles
 } = require("../middleware/authMiddleware");
 
+const {
+    validateCreateBooking,
+    validateBookingId
+} = require("../middleware/validateBooking");
+
 // Customer creates a service request
 router.post(
     "/",
     protect,
     authorizeRoles("customer"),
+    validateCreateBooking,
     createBooking
 );
 
@@ -37,6 +43,7 @@ router.patch(
     "/:id/respond",
     protect,
     authorizeRoles("provider"),
+    validateBookingId,
     respondToBooking
 );
 
@@ -53,6 +60,7 @@ router.patch(
     "/:id/cancel",
     protect,
     authorizeRoles("customer"),
+    validateBookingId,
     cancelMyBooking
 );
 
@@ -61,6 +69,7 @@ router.patch(
     "/:id/progress",
     protect,
     authorizeRoles("provider"),
+    validateBookingId,
     updateBookingProgress
 );
 

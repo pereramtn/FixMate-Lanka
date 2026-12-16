@@ -5,10 +5,23 @@ const jwt = require("jsonwebtoken");
 let io;
 
 const initializeSocket = (server) => {
+
+    const allowedOrigins = [
+        process.env.CLIENT_URL || "http://localhost:5500"
+    ];
+
     io = new Server(server, {
         cors: {
-            origin: process.env.CLIENT_URL || "http://localhost:5500",
-            methods: ["GET", "POST"]
+            origin: (origin, callback) => {
+
+                if (!origin || allowedOrigins.includes(origin)) {
+                    return callback(null, true);
+                }
+
+                return callback(new Error("Not allowed by Socket.IO CORS policy"));
+            },
+            methods: ["GET", "POST"],
+            credentials: true
         }
     });
 
@@ -39,10 +52,11 @@ const initializeSocket = (server) => {
     });
 
     io.on("connection", (socket) => {
+
         console.log(`User connected: ${socket.user.id}`);
 
         // Join personal notification room
-        socket.join(socket.user.id);
+        socket.join(String(socket.user.id));
 
         socket.on("disconnect", () => {
             console.log(`User disconnected: ${socket.user.id}`);

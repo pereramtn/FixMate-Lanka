@@ -1,4 +1,3 @@
-
 // FIXMATE LANKA - MAIN SERVER
 
 // Load environment variables
@@ -11,6 +10,7 @@ const cors = require("cors");
 const helmet = require("helmet");
 const morgan = require("morgan");
 const { rateLimit } = require("express-rate-limit");
+const mongoose = require("mongoose");
 
 // Import routes
 const authRoutes = require("./routes/authRoutes");
@@ -25,27 +25,48 @@ const reviewRoutes = require("./routes/reviewRoutes");
 const connectDB = require("./config/db");
 const { initializeSocket } = require("./config/socket");
 
-// Initialize Express application
-const app = express();
 
-// Create HTTP server
+// INITIALIZE APPLICATION
+
+const app = express();
 const server = http.createServer(app);
 
 // Initialize Socket.IO
 initializeSocket(server);
 
+
 // SECURITY MIDDLEWARE
 
 app.use(helmet());
 
+// Allowed frontend origins
+const allowedOrigins = [
+    process.env.CLIENT_URL || "http://localhost:5500"
+];
+
+// CORS configuration
 app.use(cors({
-    origin: process.env.CLIENT_URL || "http://localhost:5500",
+    origin: (origin, callback) => {
+
+        // Allow requests without an origin (Postman, server-to-server)
+        if (!origin || allowedOrigins.includes(origin)) {
+            return callback(null, true);
+        }
+
+        const error = new Error("Not allowed by CORS");
+        error.statusCode = 403;
+
+        return callback(error);
+    },
     credentials: true
 }));
 
+
 // REQUEST MIDDLEWARE
 
-app.use(express.json({ limit: "10kb" }));
+app.use(express.json({
+    limit: "10kb"
+}));
 
 app.use(express.urlencoded({
     extended: true,
@@ -56,6 +77,7 @@ app.use(express.urlencoded({
 if (process.env.NODE_ENV === "development") {
     app.use(morgan("dev"));
 }
+
 
 // API RATE LIMITING
 
@@ -72,6 +94,24 @@ const apiLimiter = rateLimit({
 
 app.use("/api", apiLimiter);
 
+
+// AUTHENTICATION RATE LIMITING
+
+const authLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 10,
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+    message: {
+        success: false,
+        message: "Too many authentication attempts. Please try again after 15 minutes."
+    }
+});
+
+// Apply stricter rate limiting to authentication routes
+app.use("/api/auth", authLimiter);
+
+
 // API ROUTES
 
 app.use("/api/auth", authRoutes);
@@ -81,6 +121,7 @@ app.use("/api/providers", providerRoutes);
 app.use("/api/bookings", bookingRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/reviews", reviewRoutes);
+
 
 // ROOT ROUTE
 
@@ -93,10 +134,10 @@ app.get("/", (req, res) => {
     });
 });
 
+
 // HEALTH CHECK ROUTE
 
 app.get("/api/health", (req, res) => {
-    const mongoose = require("mongoose");
 
     const databaseConnected =
         mongoose.connection.readyState === 1;
@@ -114,6 +155,7 @@ app.get("/api/health", (req, res) => {
     });
 });
 
+
 // 404 - ROUTE NOT FOUND
 
 app.use((req, res) => {
@@ -123,18 +165,25 @@ app.use((req, res) => {
     });
 });
 
+
 // GLOBAL ERROR HANDLER
 
 app.use((err, req, res, next) => {
-    console.error("Server Error:", err);
 
-    res.status(err.statusCode || 500).json({
+    console.error("Server Error:", err.message);
+
+    const statusCode = err.statusCode || 500;
+
+    res.status(statusCode).json({
         success: false,
-        message: err.statusCode
-            ? err.message
-            : "Internal Server Error."
+        message: statusCode === 403
+            ? "Request blocked by server security policy."
+            : statusCode === 400
+                ? "Invalid request data."
+                : "Internal Server Error."
     });
 });
+
 
 // START SERVER
 
@@ -142,11 +191,13 @@ const PORT = process.env.PORT || 5000;
 
 const startServer = async () => {
     try {
+
         // Connect to MongoDB first
         await connectDB();
 
         // Start HTTP and Socket.IO server
         server.listen(PORT, () => {
+
             console.log("------------------------------------");
             console.log("FIXMATE LANKA BACKEND");
             console.log("------------------------------------");
@@ -155,10 +206,16 @@ const startServer = async () => {
             console.log("MongoDB: Connected");
             console.log("Socket.IO: Ready");
             console.log("------------------------------------");
+
         });
 
     } catch (error) {
-        console.error("Server Startup Failed:", error.message);
+
+        console.error(
+            "Server Startup Failed:",
+            error.message
+        );
+
         process.exit(1);
     }
 };

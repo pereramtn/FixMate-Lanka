@@ -13,6 +13,10 @@ const {
     authorizeRoles
 } = require("../middleware/authMiddleware");
 
+const {
+    validateProviderProfile
+} = require("../middleware/validateProvider");
+
 // Public routes
 router.get("/", getProviders);
 router.get("/:id", getProviderById);
@@ -22,6 +26,7 @@ router.patch(
     "/me",
     protect,
     authorizeRoles("provider"),
+    validateProviderProfile,
     updateMyProviderProfile
 );
 

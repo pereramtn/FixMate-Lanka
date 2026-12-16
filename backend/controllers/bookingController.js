@@ -265,7 +265,7 @@ const cancelMyBooking = async (req, res) => {
                 $set: { status: "cancelled" }
             },
             {
-                new: true,
+                returnDocument: "after",
                 runValidators: true
             }
         )
@@ -439,8 +439,8 @@ const respondToBooking = async (req, res) => {
 
                     <h3>
                         ${status === "accepted"
-                            ? "Your Booking Has Been Accepted!"
-                            : "Your Booking Request Has Been Rejected"}
+                    ? "Your Booking Has Been Accepted!"
+                    : "Your Booking Request Has Been Rejected"}
                     </h3>
 
                     <p>Hello ${updatedBooking.customer.fullName},</p>
@@ -474,8 +474,8 @@ const respondToBooking = async (req, res) => {
 
                     <p>
                         ${status === "accepted"
-                            ? "Please log in to your FixMate Lanka account to view your booking details."
-                            : "You can explore other verified service providers on FixMate Lanka."}
+                    ? "Please log in to your FixMate Lanka account to view your booking details."
+                    : "You can explore other verified service providers on FixMate Lanka."}
                     </p>
 
                     <p style="color: #777;">
@@ -542,7 +542,7 @@ const updateBookingProgress = async (req, res) => {
                 $set: { status }
             },
             {
-                new: true,
+                returnDocument: "after",
                 runValidators: true
             }
         )
@@ -556,17 +556,17 @@ const updateBookingProgress = async (req, res) => {
                 message: "Booking not found or invalid status transition."
             });
         }
-        
 
-// Send job progress email to customer
-await sendEmail({
-    to: booking.customer.email,
 
-    subject: status === "in_progress"
-        ? "Your Service Has Started - FixMate Lanka"
-        : "Your Service Has Been Completed - FixMate Lanka",
+        // Send job progress email to customer
+        await sendEmail({
+            to: booking.customer.email,
 
-    html: `
+            subject: status === "in_progress"
+                ? "Your Service Has Started - FixMate Lanka"
+                : "Your Service Has Been Completed - FixMate Lanka",
+
+            html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto; padding: 25px; border: 1px solid #eee; border-radius: 10px;">
 
             <h2 style="color: #A65324;">
@@ -611,7 +611,7 @@ await sendEmail({
 
         </div>
     `
-});
+        });
 
 
         // Notify customer about job progress
