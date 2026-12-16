@@ -4,7 +4,10 @@ const router = express.Router();
 
 const {
     getPendingProviders,
-    updateProviderVerification
+    updateProviderVerification,
+    getDashboardStats,
+    getAllUsers,
+    updateUserStatus
 } = require("../controllers/adminController");
 
 const {
@@ -12,13 +15,23 @@ const {
     authorizeRoles
 } = require("../middleware/authMiddleware");
 
-// All routes below require Admin login
+// All routes require Admin authentication
 router.use(protect, authorizeRoles("admin"));
 
-// Get pending providers
+// Dashboard statistics
+router.get("/dashboard", getDashboardStats);
+
+// User management
+router.get("/users", getAllUsers);
+
+router.patch(
+    "/users/:id/status",
+    updateUserStatus
+);
+
+// Provider management
 router.get("/providers/pending", getPendingProviders);
 
-// Approve or reject provider
 router.patch(
     "/providers/:id/verification",
     updateProviderVerification

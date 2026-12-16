@@ -28,15 +28,64 @@ const getCategories = async (req, res, next) => {
 // @route   GET /api/admin/categories
 // @access  Admin
 
+
 const getAllCategories = async (req, res, next) => {
     try {
-        const categories = await Category.find().sort({
-            createdAt: -1
-        });
+        const {
+            search,
+            status,
+            page = 1,
+            limit = 10
+        } = req.query;
 
-        res.status(200).json({
+        const filter = {};
+
+        // Search by category name or description
+        if (search && search.trim()) {
+            const searchRegex = new RegExp(
+                search.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+                "i"
+            );
+
+            filter.$or = [
+                { name: searchRegex },
+                { description: searchRegex }
+            ];
+        }
+
+        // Filter by active/inactive status
+        if (status !== undefined) {
+            if (!["active", "inactive"].includes(status)) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Status must be active or inactive."
+                });
+            }
+
+            filter.isActive = status === "active";
+        }
+
+        const currentPage = Math.max(1, parseInt(page, 10) || 1);
+        const perPage = Math.min(
+            50,
+            Math.max(1, parseInt(limit, 10) || 10)
+        );
+
+        const [categories, totalCategories] = await Promise.all([
+            Category.find(filter)
+                .sort({ createdAt: -1 })
+                .skip((currentPage - 1) * perPage)
+                .limit(perPage),
+
+            Category.countDocuments(filter)
+        ]);
+
+        return res.status(200).json({
             success: true,
             count: categories.length,
+            totalCategories,
+            totalPages: Math.ceil(totalCategories / perPage),
+            currentPage,
             categories
         });
 
@@ -44,6 +93,7 @@ const getAllCategories = async (req, res, next) => {
         next(error);
     }
 };
+
 
 
 // @desc    Create category
@@ -126,9 +176,14 @@ const updateCategory = async (req, res, next) => {
             });
         }
 
-        if (updates.name) {
-            updates.name = updates.name.trim();
-        }
+       if (updates.name) {
+    updates.name = updates.name.trim();
+
+    updates.slug = updates.name
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "");
+}
 
         if (
             updates.isActive !== undefined &&

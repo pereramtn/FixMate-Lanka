@@ -8,7 +8,8 @@ const categorySchema = new mongoose.Schema(
             required: [true, "Category name is required"],
             unique: true,
             trim: true,
-            maxlength: 60
+            minlength: [2, "Category name must contain at least 2 characters"],
+            maxlength: [60, "Category name cannot exceed 60 characters"]
         },
 
         slug: {
@@ -21,13 +22,15 @@ const categorySchema = new mongoose.Schema(
         description: {
             type: String,
             trim: true,
-            maxlength: 300,
+            maxlength: [300, "Description cannot exceed 300 characters"],
             default: ""
         },
 
         icon: {
             type: String,
-            default: "fa-tools"
+            trim: true,
+            default: "fa-tools",
+            maxlength: 50
         },
 
         isActive: {
