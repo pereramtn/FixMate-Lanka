@@ -1,5 +1,6 @@
 
 const Notification = require("../models/Notification");
+const { getIO } = require("../config/socket");
 
 const createNotification = async ({
     recipient,
@@ -10,6 +11,7 @@ const createNotification = async ({
     type = "general"
 }) => {
     try {
+        // Save notification to MongoDB
         const notification = await Notification.create({
             recipient,
             sender,
@@ -19,11 +21,31 @@ const createNotification = async ({
             type
         });
 
+        // Send real-time notification
+        try {
+            const io = getIO();
+
+            io.to(String(recipient)).emit(
+                "new_notification",
+                notification
+            );
+
+            console.log("Real-time notification sent!");
+        } catch (socketError) {
+            console.error(
+                "Socket notification failed:",
+                socketError.message
+            );
+        }
+
         return notification;
 
     } catch (error) {
-        // Notification failure should not interrupt the booking process
-        console.error("Notification Creation Error:", error.message);
+        console.error(
+            "Notification Creation Error:",
+            error.message
+        );
+
         return null;
     }
 };

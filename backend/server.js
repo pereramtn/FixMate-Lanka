@@ -6,10 +6,13 @@ require("dotenv").config();
 
 // Import packages
 const express = require("express");
+const http = require("http");
 const cors = require("cors");
 const helmet = require("helmet");
 const morgan = require("morgan");
 const { rateLimit } = require("express-rate-limit");
+
+// Import routes
 const authRoutes = require("./routes/authRoutes");
 const adminRoutes = require("./routes/adminRoutes");
 const categoryRoutes = require("./routes/categoryRoutes");
@@ -17,11 +20,18 @@ const providerRoutes = require("./routes/providerRoutes");
 const bookingRoutes = require("./routes/bookingRoutes");
 const notificationRoutes = require("./routes/notificationRoutes");
 
-// Import database connection
+// Import configurations
 const connectDB = require("./config/db");
+const { initializeSocket } = require("./config/socket");
 
 // Initialize Express application
 const app = express();
+
+// Create HTTP server
+const server = http.createServer(app);
+
+// Initialize Socket.IO
+initializeSocket(server);
 
 // SECURITY MIDDLEWARE
 
@@ -61,12 +71,10 @@ const apiLimiter = rateLimit({
 
 app.use("/api", apiLimiter);
 
-// Authentication Routes
+// API ROUTES
+
 app.use("/api/auth", authRoutes);
-
-// Admin Management Routes
 app.use("/api/admin", adminRoutes);
-
 app.use("/api/categories", categoryRoutes);
 app.use("/api/providers", providerRoutes);
 app.use("/api/bookings", bookingRoutes);
@@ -86,7 +94,6 @@ app.get("/", (req, res) => {
 // HEALTH CHECK ROUTE
 
 app.get("/api/health", (req, res) => {
-
     const mongoose = require("mongoose");
 
     const databaseConnected =
@@ -115,8 +122,8 @@ app.use((req, res) => {
 });
 
 // GLOBAL ERROR HANDLER
-app.use((err, req, res, next) => {
 
+app.use((err, req, res, next) => {
     console.error("Server Error:", err);
 
     res.status(err.statusCode || 500).json({
@@ -132,30 +139,25 @@ app.use((err, req, res, next) => {
 const PORT = process.env.PORT || 5000;
 
 const startServer = async () => {
-
     try {
-
         // Connect to MongoDB first
         await connectDB();
 
-        // Start Express server
-        app.listen(PORT, () => {
-
+        // Start HTTP and Socket.IO server
+        server.listen(PORT, () => {
             console.log("------------------------------------");
             console.log("FIXMATE LANKA BACKEND");
             console.log("------------------------------------");
             console.log(`Server running on port ${PORT}`);
-            console.log(`Environment: ${process.env.NODE_ENV}`);
+            console.log("Environment:", process.env.NODE_ENV);
             console.log("MongoDB: Connected");
+            console.log("Socket.IO: Ready");
             console.log("------------------------------------");
-
         });
 
     } catch (error) {
-
         console.error("Server Startup Failed:", error.message);
         process.exit(1);
-
     }
 };
 
