@@ -4,6 +4,7 @@ const Booking = require("../models/Booking");
 const User = require("../models/User");
 const Category = require("../models/Category");
 const createNotification = require("../utils/notificationHelper");
+const sendEmail = require("../utils/emailService");
 
 // @desc    Create a service booking
 // @route   POST /api/bookings
@@ -111,6 +112,58 @@ const createBooking = async (req, res) => {
             .populate("provider", "fullName email phone")
             .populate("category", "name slug");
 
+
+        // Send email notification to service provider
+        await sendEmail({
+            to: populatedBooking.provider.email,
+            subject: "New Service Request - FixMate Lanka",
+            html: `
+                <div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto; padding: 25px; border: 1px solid #eee; border-radius: 10px;">
+
+                    <h2 style="color: #A65324;">
+                        FixMate Lanka
+                    </h2>
+
+                    <h3>New Service Request Received!</h3>
+
+                    <p>Hello ${populatedBooking.provider.fullName},</p>
+
+                    <p>
+                        You have received a new service request from
+                        <strong>${populatedBooking.customer.fullName}</strong>.
+                    </p>
+
+                    <hr>
+
+                    <h3>Booking Details</h3>
+
+                    <p><strong>Service:</strong> ${populatedBooking.serviceTitle}</p>
+
+                    <p><strong>Category:</strong> ${populatedBooking.category.name}</p>
+
+                    <p><strong>Description:</strong> ${populatedBooking.description}</p>
+
+                    <p><strong>Preferred Date:</strong> ${new Date(populatedBooking.preferredDate).toLocaleDateString("en-GB")}</p>
+
+                    <p><strong>Preferred Time:</strong> ${populatedBooking.preferredTime}</p>
+
+                    <p><strong>Estimated Budget:</strong> LKR ${populatedBooking.estimatedBudget}</p>
+
+                    <p><strong>Location:</strong> ${populatedBooking.serviceLocation.address}, ${populatedBooking.serviceLocation.city}, ${populatedBooking.serviceLocation.district}</p>
+
+                    <hr>
+
+                    <p>Please log in to your FixMate Lanka account to review and respond to this request.</p>
+
+                    <p style="color: #777;">
+                        Your Trusted Local Experts, Just a Click Away!
+                    </p>
+
+                </div>
+            `
+        });
+
+        
         // Notify service provider about the new booking
         await createNotification({
             recipient: provider,
