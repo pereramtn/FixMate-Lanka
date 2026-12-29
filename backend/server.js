@@ -1,3 +1,4 @@
+
 // FIXMATE LANKA - MAIN SERVER
 
 // Load environment variables
@@ -25,42 +26,71 @@ const reviewRoutes = require("./routes/reviewRoutes");
 const connectDB = require("./config/db");
 const { initializeSocket } = require("./config/socket");
 
-
 // INITIALIZE APPLICATION
 
 const app = express();
 const server = http.createServer(app);
 
-// Initialize Socket.IO
-initializeSocket(server);
+// ALLOWED FRONTEND ORIGINS
 
+const allowedOrigins = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost:5500",
+    process.env.CLIENT_URL
+].filter(Boolean);
+
+// CORS CONFIGURATION
+
+const corsOptions = {
+    origin: (origin, callback) => {
+
+        // Allow requests without an Origin header
+        if (!origin) {
+            return callback(null, true);
+        }
+
+        // Allow trusted frontend origins
+        if (allowedOrigins.includes(origin)) {
+            return callback(null, true);
+        }
+
+        console.error("Blocked CORS Origin:", origin);
+
+        return callback(new Error("Not allowed by CORS"));
+    },
+
+    methods: [
+        "GET",
+        "POST",
+        "PUT",
+        "PATCH",
+        "DELETE",
+        "OPTIONS"
+    ],
+
+    allowedHeaders: [
+        "Content-Type",
+        "Authorization"
+    ],
+
+    credentials: true,
+    optionsSuccessStatus: 204
+};
+
+// INITIALIZE SOCKET.IO
+// Socket.IO has its own CORS configuration in config/socket.js.
+initializeSocket(server);
 
 // SECURITY MIDDLEWARE
 
 app.use(helmet());
 
-// Allowed frontend origins
-const allowedOrigins = [
-    process.env.CLIENT_URL || "http://localhost:5500"
-];
+// Apply CORS before API routes and other request handlers
+app.use(cors(corsOptions));
 
-// CORS configuration
-app.use(cors({
-    origin: (origin, callback) => {
-
-        // Allow requests without an origin (Postman, server-to-server)
-        if (!origin || allowedOrigins.includes(origin)) {
-            return callback(null, true);
-        }
-
-        const error = new Error("Not allowed by CORS");
-        error.statusCode = 403;
-
-        return callback(error);
-    },
-    credentials: true
-}));
-
+// Explicitly handle preflight requests
+app.options(/.*/, cors(corsOptions));
 
 // REQUEST MIDDLEWARE
 
@@ -73,11 +103,11 @@ app.use(express.urlencoded({
     limit: "10kb"
 }));
 
-// HTTP request logging
+// HTTP REQUEST LOGGING
+
 if (process.env.NODE_ENV === "development") {
     app.use(morgan("dev"));
 }
-
 
 // API RATE LIMITING
 
@@ -86,6 +116,7 @@ const apiLimiter = rateLimit({
     limit: 100,
     standardHeaders: "draft-8",
     legacyHeaders: false,
+
     message: {
         success: false,
         message: "Too many requests. Please try again later."
@@ -94,7 +125,6 @@ const apiLimiter = rateLimit({
 
 app.use("/api", apiLimiter);
 
-
 // AUTHENTICATION RATE LIMITING
 
 const authLimiter = rateLimit({
@@ -102,15 +132,14 @@ const authLimiter = rateLimit({
     limit: 10,
     standardHeaders: "draft-8",
     legacyHeaders: false,
+
     message: {
         success: false,
         message: "Too many authentication attempts. Please try again after 15 minutes."
     }
 });
 
-// Apply stricter rate limiting to authentication routes
 app.use("/api/auth", authLimiter);
-
 
 // API ROUTES
 
@@ -121,7 +150,6 @@ app.use("/api/providers", providerRoutes);
 app.use("/api/bookings", bookingRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/reviews", reviewRoutes);
-
 
 // ROOT ROUTE
 
@@ -134,7 +162,6 @@ app.get("/", (req, res) => {
     });
 });
 
-
 // HEALTH CHECK ROUTE
 
 app.get("/api/health", (req, res) => {
@@ -144,17 +171,20 @@ app.get("/api/health", (req, res) => {
 
     res.status(databaseConnected ? 200 : 503).json({
         success: databaseConnected,
+
         message: databaseConnected
             ? "FixMate Lanka API is running successfully!"
             : "Database connection is unavailable.",
+
         server: "Running",
+
         database: databaseConnected
             ? "Connected"
             : "Disconnected",
+
         timestamp: new Date().toISOString()
     });
 });
-
 
 // 404 - ROUTE NOT FOUND
 
@@ -164,7 +194,6 @@ app.use((req, res) => {
         message: "API endpoint not found."
     });
 });
-
 
 // GLOBAL ERROR HANDLER
 
@@ -176,6 +205,7 @@ app.use((err, req, res, next) => {
 
     res.status(statusCode).json({
         success: false,
+
         message: statusCode === 403
             ? "Request blocked by server security policy."
             : statusCode === 400
@@ -184,12 +214,12 @@ app.use((err, req, res, next) => {
     });
 });
 
-
 // START SERVER
 
 const PORT = process.env.PORT || 5000;
 
 const startServer = async () => {
+
     try {
 
         // Connect to MongoDB first
@@ -201,10 +231,18 @@ const startServer = async () => {
             console.log("------------------------------------");
             console.log("FIXMATE LANKA BACKEND");
             console.log("------------------------------------");
+
             console.log(`Server running on port ${PORT}`);
             console.log("Environment:", process.env.NODE_ENV);
             console.log("MongoDB: Connected");
             console.log("Socket.IO: Ready");
+
+            console.log("Allowed Frontend Origins:");
+
+            allowedOrigins.forEach((origin) => {
+                console.log(" -", origin);
+            });
+
             console.log("------------------------------------");
 
         });
