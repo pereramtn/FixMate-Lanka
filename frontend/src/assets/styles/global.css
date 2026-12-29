@@ -1,0 +1,141 @@
+
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Poppins:wght@400;500;600;700;800&display=swap");
+
+:root {
+    --primary: #A65324;
+    --primary-dark: #7D3C1B;
+    --secondary: #E87924;
+    --accent: #F4A340;
+
+    --dark: #24140F;
+    --dark-secondary: #3B241A;
+
+    --background: #F8F5F1;
+    --white: #FFFFFF;
+    --text: #30231D;
+    --muted: #81746D;
+    --border: #E9DED5;
+
+    --success: #198754;
+    --danger: #DC3545;
+    --warning: #F4A340;
+
+    --shadow: 0 8px 30px rgba(36, 20, 15, 0.08);
+    --radius: 12px;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    font-family: "Inter", sans-serif;
+    background-color: var(--background);
+    color: var(--text);
+    line-height: 1.6;
+    overflow-x: hidden;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+    font-family: "Poppins", sans-serif;
+    font-weight: 700;
+    color: var(--dark);
+}
+
+a {
+    text-decoration: none;
+    color: inherit;
+}
+
+button,
+input,
+textarea,
+select {
+    font-family: inherit;
+}
+
+button {
+    cursor: pointer;
+}
+
+img {
+    max-width: 100%;
+    display: block;
+}
+
+.btn-primary-custom {
+    background: var(--primary);
+    color: var(--white);
+    border: 1px solid var(--primary);
+    padding: 11px 24px;
+    border-radius: 8px;
+    font-weight: 600;
+    transition: 0.3s ease;
+}
+
+.btn-primary-custom:hover {
+    background: var(--primary-dark);
+    border-color: var(--primary-dark);
+    color: var(--white);
+    transform: translateY(-2px);
+}
+
+.btn-outline-custom {
+    background: transparent;
+    color: var(--primary);
+    border: 1px solid var(--primary);
+    padding: 11px 24px;
+    border-radius: 8px;
+    font-weight: 600;
+    transition: 0.3s ease;
+}
+
+.btn-outline-custom:hover {
+    background: var(--primary);
+    color: var(--white);
+}
+
+.section-padding {
+    padding: 80px 0;
+}
+
+.section-subtitle {
+    color: var(--secondary);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    font-size: 13px;
+}
+
+.text-muted-custom {
+    color: var(--muted);
+}
+
+.card-custom {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+}
+
+::selection {
+    background: var(--accent);
+    color: var(--dark);
+}
+
+@media (max-width: 768px) {
+    .section-padding {
+        padding: 55px 0;
+    }
+}
