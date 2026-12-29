@@ -1,0 +1,259 @@
+
+.application-pending-page {
+    min-height: 100vh;
+    padding: 50px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #F8F5F1;
+    font-family: inherit;
+}
+
+.application-pending-card {
+    width: 100%;
+    max-width: 650px;
+    padding: 45px;
+    background: #FFFFFF;
+    border: 1px solid #E9DED5;
+    border-radius: 18px;
+    box-shadow: 0 8px 30px rgba(36, 20, 15, 0.08);
+    text-align: center;
+}
+
+.pending-icon {
+    width: 85px;
+    height: 85px;
+    margin: 0 auto 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #FFF1E3;
+    color: #E87924;
+    border-radius: 50%;
+    font-size: 38px;
+}
+
+.pending-label {
+    display: inline-block;
+    margin-bottom: 12px;
+    color: #A65324;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+}
+
+.application-pending-card h1 {
+    margin-bottom: 12px;
+    color: #24140F;
+    font-size: 30px;
+    font-weight: 800;
+}
+
+.pending-description {
+    max-width: 470px;
+    margin: 0 auto 28px;
+    color: #81746D;
+    font-size: 15px;
+    line-height: 1.7;
+}
+
+.pending-status {
+    padding: 18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 15px;
+    background: #FFF6EA;
+    border: 1px solid #F4D7B7;
+    border-radius: 12px;
+    text-align: left;
+}
+
+.pending-status > svg {
+    margin-top: 3px;
+    color: #E87924;
+    font-size: 24px;
+    flex-shrink: 0;
+}
+
+.pending-status div {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.pending-status strong {
+    color: #A65324;
+    font-size: 15px;
+}
+
+.pending-status span {
+    color: #81746D;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.pending-steps {
+    margin: 35px 0;
+    text-align: left;
+}
+
+.pending-step {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 15px;
+    padding-bottom: 27px;
+    color: #B5AAA3;
+}
+
+.pending-step:not(:last-child)::after {
+    position: absolute;
+    top: 28px;
+    left: 11px;
+    width: 2px;
+    height: calc(100% - 28px);
+    background: #E9DED5;
+    content: "";
+}
+
+.pending-step > svg {
+    position: relative;
+    z-index: 1;
+    width: 24px;
+    height: 24px;
+    padding: 2px;
+    background: #FFFFFF;
+    font-size: 20px;
+    flex-shrink: 0;
+}
+
+.pending-step.completed {
+    color: #198754;
+}
+
+.pending-step.active {
+    color: #E87924;
+}
+
+.pending-step div {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.pending-step strong {
+    color: #3B241A;
+    font-size: 14px;
+}
+
+.pending-step span {
+    color: #81746D;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.pending-date {
+    margin-bottom: 22px;
+    color: #81746D;
+    font-size: 13px;
+}
+
+.pending-actions {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.pending-refresh-btn,
+.pending-logout-btn {
+    min-height: 45px;
+    padding: 11px 20px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.pending-refresh-btn {
+    color: #FFFFFF;
+    background: #A65324;
+    border: 1px solid #A65324;
+}
+
+.pending-refresh-btn:hover {
+    background: #7D3C1B;
+    border-color: #7D3C1B;
+}
+
+.pending-logout-btn {
+    color: #81746D;
+    background: #FFFFFF;
+    border: 1px solid #E9DED5;
+}
+
+.pending-logout-btn:hover {
+    color: #A65324;
+    border-color: #A65324;
+}
+
+.pending-footer {
+    margin: 30px 0 0;
+    color: #A65324;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.application-pending-loading {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 15px;
+    background: #F8F5F1;
+    color: #A65324;
+}
+
+.application-pending-loading .spinner-border {
+    width: 40px;
+    height: 40px;
+    color: #A65324;
+}
+
+.application-pending-loading p {
+    color: #81746D;
+    font-size: 14px;
+}
+
+@media (max-width: 576px) {
+    .application-pending-page {
+        padding: 25px 12px;
+    }
+
+    .application-pending-card {
+        padding: 28px 20px;
+    }
+
+    .application-pending-card h1 {
+        font-size: 24px;
+    }
+
+    .pending-description {
+        font-size: 14px;
+    }
+
+    .pending-actions {
+        flex-direction: column;
+    }
+
+    .pending-refresh-btn,
+    .pending-logout-btn {
+        width: 100%;
+    }
+}

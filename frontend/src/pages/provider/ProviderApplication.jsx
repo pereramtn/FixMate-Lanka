@@ -1,5 +1,6 @@
 
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 
 import {
     FaUser,
@@ -17,11 +18,13 @@ import {
 import Swal from "sweetalert2";
 
 import { useAuth } from "../../context/AuthContext";
+import api from "../../services/api";
 
 import "./ProviderApplication.css";
 
 const ProviderApplication = () => {
-    const { user } = useAuth();
+    const { user, token } = useAuth();
+    const navigate = useNavigate();
 
     const [formData, setFormData] = useState({
         fullName: user?.fullName || "",
@@ -290,11 +293,10 @@ const ProviderApplication = () => {
     // Validate phone number
     const isValidPhone = (phone) => {
         const normalized = phone.replace(/[\s-]/g, "");
-
         return /^\+?[0-9]{9,15}$/.test(normalized);
     };
 
-    // Validate NIC number (old and new formats)
+    // Validate NIC number
     const isValidNIC = (nic) => {
         const normalized = nic.trim().toUpperCase();
 
@@ -318,12 +320,7 @@ const ProviderApplication = () => {
             return false;
         }
 
-        if (!formData.nicNumber.trim()) {
-            showValidationError("Please enter your NIC number.");
-            return false;
-        }
-
-        if (!isValidNIC(formData.nicNumber)) {
+        if (!formData.nicNumber.trim() || !isValidNIC(formData.nicNumber)) {
             showValidationError(
                 "Please enter a valid Sri Lankan NIC number (9 digits with V/X or 12 digits)."
             );
@@ -347,11 +344,6 @@ const ProviderApplication = () => {
                 );
                 return false;
             }
-        }
-
-        if (!formData.address.trim()) {
-            showValidationError("Please enter your residential address.");
-            return false;
         }
 
         if (formData.address.trim().length < 10) {
@@ -385,12 +377,8 @@ const ProviderApplication = () => {
             return false;
         }
 
-        if (formData.experienceYears === "") {
-            showValidationError("Please select your work experience.");
-            return false;
-        }
-
         if (
+            formData.experienceYears === "" ||
             !Number.isInteger(Number(formData.experienceYears)) ||
             Number(formData.experienceYears) < 0 ||
             Number(formData.experienceYears) > 10
@@ -406,24 +394,9 @@ const ProviderApplication = () => {
             return false;
         }
 
-        if (!files.nicFront) {
-            showValidationError("Please upload the front side of your NIC.");
-            return false;
-        }
-
-        if (!files.nicBack) {
-            showValidationError("Please upload the back side of your NIC.");
-            return false;
-        }
-
-        if (!files.profilePhoto) {
-            showValidationError("Please upload your profile photo.");
-            return false;
-        }
-
-        if (!formData.description.trim()) {
+        if (!files.nicFront || !files.nicBack || !files.profilePhoto) {
             showValidationError(
-                "Please enter a description about your professional services."
+                "Please upload your NIC front, NIC back and profile photo."
             );
             return false;
         }
@@ -445,7 +418,7 @@ const ProviderApplication = () => {
         return true;
     };
 
-    // Submit application
+    // Submit application to backend
     const handleSubmit = async (e) => {
         e.preventDefault();
 
@@ -458,7 +431,7 @@ const ProviderApplication = () => {
             title: "Review Your Application",
             text: "Are you sure that all the information and uploaded documents are correct?",
             showCancelButton: true,
-            confirmButtonText: "Yes, Continue",
+            confirmButtonText: "Yes, Submit Application",
             cancelButtonText: "Review Again",
             reverseButtons: true
         });
@@ -468,10 +441,105 @@ const ProviderApplication = () => {
         setLoading(true);
 
         try {
+            const applicationData = new FormData();
+
+            // Personal information
+            applicationData.append(
+                "nicNumber",
+                formData.nicNumber.trim().toUpperCase()
+            );
+
+            applicationData.append(
+                "additionalPhone",
+                formData.additionalPhone.trim()
+            );
+
+            // Address information
+            applicationData.append(
+                "residentialAddress",
+                formData.address.trim()
+            );
+
+            applicationData.append("city", formData.city.trim());
+            applicationData.append("district", formData.district);
+
+            // Professional information
+            applicationData.append(
+                "qualifications",
+                formData.qualifications.trim()
+            );
+
+            applicationData.append(
+                "skills",
+                JSON.stringify(formData.skills)
+            );
+
+            applicationData.append(
+                "experienceYears",
+                formData.experienceYears
+            );
+
+            applicationData.append(
+                "workingAreas",
+                JSON.stringify(formData.workingAreas)
+            );
+
+            applicationData.append(
+                "description",
+                formData.description.trim()
+            );
+
+            // Required documents
+            applicationData.append("nicFront", files.nicFront);
+            applicationData.append("nicBack", files.nicBack);
+            applicationData.append("profilePhoto", files.profilePhoto);
+
+            // Optional certificates
+            files.certificates.forEach((file) => {
+                applicationData.append("certificates", file);
+            });
+
+            // Send application to backend
+            const response = await api.post(
+                "/provider-applications",
+                applicationData,
+                {
+                    headers: {
+                        Authorization: `Bearer ${token}`,
+                        "Content-Type": "multipart/form-data"
+                    },
+                    timeout: 60000
+                }
+            );
+
             await showAlert({
                 icon: "success",
-                title: "Validation Successful!",
-                text: "Your provider application details are complete. The next step is connecting this form to the secure backend submission system.",
+                title: "Application Submitted!",
+                text:
+                    response.data.message ||
+                    "Your application has been submitted successfully. Please wait for admin approval.",
+                confirmButtonText: "Continue"
+            });
+
+            // Navigate to pending approval page
+            navigate("/provider/application-pending", {
+                replace: true
+            });
+
+        } catch (error) {
+            console.error(
+                "Provider Application Error:",
+                error.response?.data || error.message
+            );
+
+            const message =
+                error.response?.data?.message ||
+                "Unable to submit your application. Please try again.";
+
+            showAlert({
+                icon: "error",
+                title: "Submission Failed",
+                text: message,
                 confirmButtonText: "OK"
             });
 
@@ -487,7 +555,6 @@ const ProviderApplication = () => {
 
                 {/* Header */}
                 <div className="application-header">
-                   
 
                     <span className="application-tag">
                         SERVICE PROVIDER REGISTRATION
@@ -920,6 +987,7 @@ const ProviderApplication = () => {
                                         </button>
                                     </div>
                                 ))}
+
                             </div>
 
                             <div className="application-field">
@@ -1003,7 +1071,7 @@ const ProviderApplication = () => {
                                         role="status"
                                         aria-hidden="true"
                                     />
-                                    Validating...
+                                    Submitting...
                                 </>
                             ) : (
                                 <>
