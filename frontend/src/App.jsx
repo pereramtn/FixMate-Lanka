@@ -1,13 +1,22 @@
+
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { ToastContainer } from "react-toastify";
 
+// Authentication Pages
 import Login from "./pages/auth/Login";
+import Register from "./pages/auth/Register";
+import VerifyEmail from "./pages/auth/VerifyEmail";
 
+// Provider Pages
+import ProviderApplication from "./pages/provider/ProviderApplication";
+
+// Route Protection
 import ProtectedRoute from "./routes/ProtectedRoute";
 
 function App() {
     return (
         <BrowserRouter>
+
             <ToastContainer
                 position="top-right"
                 autoClose={3000}
@@ -15,41 +24,86 @@ function App() {
             />
 
             <Routes>
-                {/* Public Routes */}
-                <Route path="/" element={<h1>FixMate Lanka</h1>} />
 
-                <Route path="/login" element={<Login />} />
+                {/* ================= PUBLIC ROUTES ================= */}
 
-                {/* Customer Routes */}
-                <Route element={<ProtectedRoute allowedRoles={["customer"]} />}>
+                <Route
+                    path="/"
+                    element={<h1>FixMate Lanka</h1>}
+                />
+
+                <Route
+                    path="/login"
+                    element={<Login />}
+                />
+
+                <Route
+                    path="/register"
+                    element={<Register />}
+                />
+
+                <Route
+                    path="/verify-email"
+                    element={<VerifyEmail />}
+                />
+
+
+                {/* ================= CUSTOMER ROUTES ================= */}
+
+                <Route
+                    element={
+                        <ProtectedRoute allowedRoles={["customer"]} />
+                    }
+                >
                     <Route
                         path="/customer/dashboard"
                         element={<h1>Customer Dashboard</h1>}
                     />
                 </Route>
 
-                {/* Provider Routes */}
-                <Route element={<ProtectedRoute allowedRoles={["provider"]} />}>
+
+                {/* ================= PROVIDER ROUTES ================= */}
+
+                <Route
+                    element={
+                        <ProtectedRoute allowedRoles={["provider"]} />
+                    }
+                >
+                    <Route
+                        path="/provider/application"
+                        element={<ProviderApplication />}
+                    />
+
                     <Route
                         path="/provider/dashboard"
                         element={<h1>Provider Dashboard</h1>}
                     />
                 </Route>
 
-                {/* Admin Routes */}
-                <Route element={<ProtectedRoute allowedRoles={["admin"]} />}>
+
+                {/* ================= ADMIN ROUTES ================= */}
+
+                <Route
+                    element={
+                        <ProtectedRoute allowedRoles={["admin"]} />
+                    }
+                >
                     <Route
                         path="/admin/dashboard"
                         element={<h1>Admin Dashboard</h1>}
                     />
                 </Route>
 
-                {/* 404 */}
+
+                {/* ================= 404 ROUTE ================= */}
+
                 <Route
                     path="*"
                     element={<h1>404 - Page Not Found</h1>}
                 />
+
             </Routes>
+
         </BrowserRouter>
     );
 }
