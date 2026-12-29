@@ -125,7 +125,16 @@ const loginUser = async (req, res, next) => {
         if (user.accountStatus !== "active") {
             return res.status(403).json({
                 success: false,
-                message: "Your account has been suspended. Please contact support."
+                message: "Your account is not active. Please contact support."
+            });
+        }
+
+        // Check email verification
+        // Existing admin accounts are exempt from public email verification.
+        if (user.role !== "admin" && !user.isEmailVerified) {
+            return res.status(403).json({
+                success: false,
+                message: "Please verify your email address before logging in."
             });
         }
 
