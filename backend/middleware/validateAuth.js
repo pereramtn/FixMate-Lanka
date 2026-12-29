@@ -69,7 +69,6 @@ const validateLogin = [
 
     body("password")
         .notEmpty()
-        .withMessage("Password is required.")
         .withMessage("Password is required."),
 
     checkValidation

@@ -40,10 +40,10 @@ const userSchema = new mongoose.Schema(
         },
 
         accountStatus: {
-            type: String,
-            enum: ["active", "suspended"],
-            default: "active"
-        },
+    type: String,
+    enum: ["pending", "active", "suspended"],
+    default: "active"
+},
 
         isEmailVerified: {
             type: Boolean,
@@ -104,6 +104,12 @@ const userSchema = new mongoose.Schema(
 // Hash password before saving
 userSchema.pre("save", async function () {
     if (!this.isModified("password")) {
+        return;
+    }
+
+    // Skip hashing if password is already hashed
+    if (this.$locals.passwordAlreadyHashed) {
+        this.$locals.passwordAlreadyHashed = false;
         return;
     }
 

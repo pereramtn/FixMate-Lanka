@@ -3,10 +3,15 @@ const express = require("express");
 const router = express.Router();
 
 const {
-    registerUser,
     loginUser,
     getMyProfile
 } = require("../controllers/authController");
+
+const {
+    registerUser,
+    verifyRegistrationOTP,
+    resendRegistrationOTP
+} = require("../controllers/registrationController");
 
 const {
     protect,
@@ -18,11 +23,23 @@ const {
     validateLogin
 } = require("../middleware/validateAuth");
 
-// Public Routes
+// Public Registration Routes
 router.post("/register", validateRegister, registerUser);
+
+router.post(
+    "/verify-registration-otp",
+    verifyRegistrationOTP
+);
+
+router.post(
+    "/resend-registration-otp",
+    resendRegistrationOTP
+);
+
+// Public Login Route
 router.post("/login", validateLogin, loginUser);
 
-// Protected Route
+// Protected Profile Route
 router.get("/me", protect, getMyProfile);
 
 // Customer-only Route
