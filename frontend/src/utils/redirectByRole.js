@@ -9,8 +9,13 @@ const redirectByRole = (role, providerVerificationStatus) => {
     }
 
     if (role === "provider") {
+
         if (providerVerificationStatus === "approved") {
             return "/provider/dashboard";
+        }
+
+        if (providerVerificationStatus === "pending") {
+            return "/provider/application-pending";
         }
 
         if (providerVerificationStatus === "rejected") {

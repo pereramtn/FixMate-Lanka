@@ -187,10 +187,7 @@ const verifyRegistrationOTP = async (req, res, next) => {
             role: pendingRegistration.role,
             accountStatus: "active",
             isEmailVerified: true,
-            providerVerificationStatus:
-                pendingRegistration.role === "provider"
-                    ? "pending"
-                    : "not_applicable"
+            providerVerificationStatus: "not_applicable",
         });
 
         // Password is already bcrypt-hashed

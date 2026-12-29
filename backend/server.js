@@ -21,6 +21,7 @@ const providerRoutes = require("./routes/providerRoutes");
 const bookingRoutes = require("./routes/bookingRoutes");
 const notificationRoutes = require("./routes/notificationRoutes");
 const reviewRoutes = require("./routes/reviewRoutes");
+const providerApplicationRoutes = require("./routes/providerApplicationRoutes");
 
 // Import configurations
 const connectDB = require("./config/db");
@@ -80,6 +81,7 @@ const corsOptions = {
 
 // INITIALIZE SOCKET.IO
 // Socket.IO has its own CORS configuration in config/socket.js.
+
 initializeSocket(server);
 
 // SECURITY MIDDLEWARE
@@ -151,6 +153,13 @@ app.use("/api/bookings", bookingRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/reviews", reviewRoutes);
 
+// PROVIDER APPLICATION ROUTES
+
+app.use(
+    "/api/provider-applications",
+    providerApplicationRoutes
+);
+
 // ROOT ROUTE
 
 app.get("/", (req, res) => {
@@ -200,6 +209,24 @@ app.use((req, res) => {
 app.use((err, req, res, next) => {
 
     console.error("Server Error:", err.message);
+
+    // Handle Multer upload errors
+    if (err.name === "MulterError") {
+        return res.status(400).json({
+            success: false,
+            message: err.code === "LIMIT_FILE_SIZE"
+                ? "Uploaded file exceeds the 10MB limit."
+                : "File upload failed. Please check your uploaded files."
+        });
+    }
+
+    // Handle invalid file types
+    if (err.message === "Only JPG, PNG, WEBP and PDF files are allowed.") {
+        return res.status(400).json({
+            success: false,
+            message: err.message
+        });
+    }
 
     const statusCode = err.statusCode || 500;
 
