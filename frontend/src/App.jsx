@@ -2,6 +2,8 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { ToastContainer } from "react-toastify";
 
+import Home from "./pages/public/Home";
+
 import Login from "./pages/auth/Login";
 import Register from "./pages/auth/Register";
 import VerifyEmail from "./pages/auth/VerifyEmail";
@@ -24,9 +26,10 @@ function App() {
             <Routes>
 
                 {/* Public Routes */}
+
                 <Route
                     path="/"
-                    element={<h1>FixMate Lanka</h1>}
+                    element={<Home />}
                 />
 
                 <Route
@@ -44,7 +47,9 @@ function App() {
                     element={<VerifyEmail />}
                 />
 
+
                 {/* Customer Routes */}
+
                 <Route element={<ProtectedRoute allowedRoles={["customer"]} />}>
                     <Route
                         path="/customer/dashboard"
@@ -52,16 +57,10 @@ function App() {
                     />
                 </Route>
 
-                {/* Provider Routes */}
-                <Route
-    element={
-        <ProtectedRoute
-            allowedRoles={["provider"]}
-            requireApprovedProvider={true}
-        />
-    }
->
 
+                {/* Provider Routes */}
+
+                <Route element={<ProtectedRoute allowedRoles={["provider"]} />}>
                     <Route
                         path="/provider/application"
                         element={<ProviderApplication />}
@@ -71,15 +70,25 @@ function App() {
                         path="/provider/application-pending"
                         element={<ProviderApplicationPending />}
                     />
+                </Route>
 
+                <Route
+                    element={
+                        <ProtectedRoute
+                            allowedRoles={["provider"]}
+                            requireApprovedProvider={true}
+                        />
+                    }
+                >
                     <Route
                         path="/provider/dashboard"
                         element={<h1>Provider Dashboard</h1>}
                     />
-
                 </Route>
 
+
                 {/* Admin Routes */}
+
                 <Route element={<ProtectedRoute allowedRoles={["admin"]} />}>
                     <Route
                         path="/admin/dashboard"
@@ -87,7 +96,9 @@ function App() {
                     />
                 </Route>
 
+
                 {/* 404 */}
+
                 <Route
                     path="*"
                     element={<h1>404 - Page Not Found</h1>}
