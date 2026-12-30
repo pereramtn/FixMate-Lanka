@@ -1,0 +1,282 @@
+
+
+.dashboard-navbar {
+    width: 100%;
+    height: 82px;
+
+    position: sticky;
+    top: 0;
+    z-index: 900;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    flex-shrink: 0;
+    box-sizing: border-box;
+
+    padding: 0 35px;
+
+    background: #FFFFFF;
+    border-bottom: 1px solid #E9DED5;
+    box-shadow: 0 3px 15px rgba(36, 20, 15, 0.05);
+
+    transition: width 0.3s ease;
+}
+
+
+
+.navbar-left {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+
+    min-width: 0;
+}
+
+.navbar-page-title h5 {
+    color: #24140F;
+    font-size: 19px;
+    font-weight: 800;
+    margin: 0;
+}
+
+
+.navbar-menu-button {
+    display: none;
+
+    width: 40px;
+    height: 40px;
+
+    align-items: center;
+    justify-content: center;
+
+    border: none;
+    border-radius: 8px;
+
+    background: #F8F5F1;
+    color: #A65324;
+
+    font-size: 17px;
+    cursor: pointer;
+
+    transition: all 0.25s ease;
+}
+
+.navbar-menu-button:hover {
+    background: #A65324;
+    color: #FFFFFF;
+}
+
+
+.navbar-right {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+
+    gap: 22px;
+
+    flex-shrink: 0;
+}
+
+
+/*  REAL-TIME CLOCK*/
+
+.navbar-clock {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+
+    color: #A65324;
+}
+
+.navbar-clock > svg {
+    font-size: 21px;
+    flex-shrink: 0;
+}
+
+.navbar-clock div {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.navbar-clock strong {
+    color: #3B241A;
+    font-size: 13px;
+    font-weight: 700;
+
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.navbar-clock span {
+    color: #81746D;
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+
+/*  USER INFORMATION */
+
+.navbar-user-info {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 3px;
+
+    padding-left: 20px;
+
+    border-left: 1px solid #E9DED5;
+}
+
+.navbar-user-info strong {
+    color: #3B241A;
+    font-size: 13px;
+    font-weight: 700;
+
+    white-space: nowrap;
+}
+
+.navbar-user-info span {
+    color: #A65324;
+    font-size: 11px;
+    font-weight: 600;
+
+    text-transform: capitalize;
+}
+
+
+/* PROFILE BUTTON*/
+
+.navbar-profile-button {
+    width: 43px;
+    height: 43px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    flex-shrink: 0;
+
+    border: none;
+    border-radius: 50%;
+
+    background: #F8F5F1;
+    color: #A65324;
+
+    font-size: 29px;
+    cursor: pointer;
+
+    transition: all 0.25s ease;
+}
+
+.navbar-profile-button:hover {
+    background: #A65324;
+    color: #FFFFFF;
+    transform: scale(1.06);
+}
+
+
+/*TABLET RESPONSIVE*/
+
+@media (max-width: 768px) {
+
+    .dashboard-navbar {
+        width: 100%;
+        height: 72px;
+
+        padding: 0 18px;
+    }
+
+    .navbar-menu-button {
+        display: flex;
+    }
+
+    .navbar-page-title h5 {
+        font-size: 16px;
+    }
+
+    .navbar-right {
+        gap: 12px;
+    }
+
+    .navbar-clock {
+        gap: 7px;
+    }
+
+    .navbar-clock > svg {
+        font-size: 17px;
+    }
+
+    .navbar-clock strong {
+        font-size: 11px;
+    }
+
+    .navbar-clock span {
+        font-size: 9px;
+    }
+
+    .navbar-user-info {
+        padding-left: 10px;
+    }
+
+    .navbar-user-info strong {
+        font-size: 11px;
+    }
+
+    .navbar-user-info span {
+        font-size: 10px;
+    }
+
+    .navbar-profile-button {
+        width: 38px;
+        height: 38px;
+
+        font-size: 25px;
+    }
+}
+
+
+/* MOBILE RESPONSIVE*/
+
+@media (max-width: 480px) {
+
+    .dashboard-navbar {
+        padding: 0 12px;
+    }
+
+    .navbar-left {
+        gap: 9px;
+    }
+
+    .navbar-right {
+        gap: 8px;
+    }
+
+    .navbar-clock {
+        display: none;
+    }
+
+    .navbar-page-title h5 {
+        font-size: 14px;
+    }
+
+    .navbar-user-info {
+        padding-left: 8px;
+    }
+
+    .navbar-user-info strong {
+        max-width: 90px;
+
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .navbar-profile-button {
+        width: 36px;
+        height: 36px;
+        font-size: 23px;
+    }
+}
