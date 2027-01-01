@@ -18,12 +18,13 @@ const {
 // Public route
 router.get("/", getCategories);
 
-// Admin-only routes
+// Admin-only middleware
 router.use("/admin", protect, authorizeRoles("admin"));
 
-router.get("/admin", getAllCategories);
-router.post("/admin", createCategory);
-router.patch("/admin/:id", updateCategory);
-router.delete("/admin/:id", deleteCategory);
+// Admin category management
+router.get("/admin/categories", getAllCategories);
+router.post("/admin/categories", createCategory);
+router.patch("/admin/categories/:id", updateCategory);
+router.delete("/admin/categories/:id", deleteCategory);
 
 module.exports = router;
