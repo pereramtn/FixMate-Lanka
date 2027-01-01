@@ -46,16 +46,34 @@ const registerUser = async (req, res, next) => {
         }
 
         // Do not replace an existing pending registration
-        const existingPending = await PendingRegistration.findOne({
-            email: normalizedEmail
-        });
+        
+// Check existing pending registration
+const existingPending = await PendingRegistration.findOne({
+    email: normalizedEmail
+});
 
-        if (existingPending) {
-            return res.status(409).json({
-                success: false,
-                message: "A registration is already pending. Please request a new OTP."
-            });
-        }
+if (existingPending) {
+
+    // Still active - ask user to resend OTP
+    if (existingPending.expiresAt > new Date()) {
+        return res.status(409).json({
+            success: false,
+            message: "A registration is already pending. Please request a new OTP."
+        });
+    }
+
+    // Expired - remove old pending registration and OTP
+    await Promise.all([
+        PendingRegistration.deleteOne({
+            _id: existingPending._id
+        }),
+        EmailOTP.deleteOne({
+            email: normalizedEmail,
+            purpose: "registration"
+        })
+    ]);
+}
+
 
         // Hash password before temporary storage
         const passwordHash = await bcrypt.hash(password, 12);
