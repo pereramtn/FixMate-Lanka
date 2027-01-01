@@ -71,7 +71,9 @@ const submitProviderApplication = async (req, res, next) => {
             });
         }
 
-        const normalizedNIC = String(nicNumber || "").trim().toUpperCase();
+        const normalizedNIC = String(nicNumber || "")
+            .trim()
+            .toUpperCase();
 
         if (
             !/^[0-9]{9}[VX]$/.test(normalizedNIC) &&
@@ -82,6 +84,10 @@ const submitProviderApplication = async (req, res, next) => {
                 message: "Please enter a valid NIC number."
             });
         }
+
+        // Store uploaded filenames
+        const profilePhotoFilename =
+            req.files.profilePhoto[0].filename;
 
         const applicationData = {
             provider: providerId,
@@ -95,27 +101,29 @@ const submitProviderApplication = async (req, res, next) => {
             experienceYears: years,
             workingAreas: parsedWorkingAreas,
             description,
+
             documents: {
                 nicFront: req.files.nicFront[0].filename,
                 nicBack: req.files.nicBack[0].filename,
-                profilePhoto: req.files.profilePhoto[0].filename,
+                profilePhoto: profilePhotoFilename,
                 certificates: req.files.certificates
                     ? req.files.certificates.map(file => file.filename)
                     : []
             },
+
             status: "pending",
             rejectionReason: "",
             reviewedBy: null,
             reviewedAt: null
         };
 
-        // Find an existing application
+        // Find existing application
         let application = await ProviderApplication.findOne({
             provider: providerId
         });
 
         if (application) {
-            // Do not allow duplicate submissions while under review
+            // Prevent duplicate pending applications
             if (application.status === "pending") {
                 return res.status(409).json({
                     success: false,
@@ -130,7 +138,10 @@ const submitProviderApplication = async (req, res, next) => {
                     status: "rejected"
                 },
                 { $set: applicationData },
-                { new: true, runValidators: true }
+                {
+                    new: true,
+                    runValidators: true
+                }
             );
 
             if (!application) {
@@ -143,18 +154,27 @@ const submitProviderApplication = async (req, res, next) => {
             application = await ProviderApplication.create(applicationData);
         }
 
-        // Update provider account status
-        await User.findByIdAndUpdate(providerId, {
-            $set: {
-                providerVerificationStatus: "pending",
-                providerProfile: {
-                    bio: description,
-                    skills: parsedSkills,
-                    serviceAreas: parsedWorkingAreas,
-                    experienceYears: years
-                }
-            }
-        });
+        // Update provider account without replacing existing profile fields
+        const user = await User.findById(providerId);
+
+        if (!user) {
+            return res.status(404).json({
+                success: false,
+                message: "Provider account not found."
+            });
+        }
+
+        user.providerVerificationStatus = "pending";
+
+        user.providerProfile.bio = description;
+        user.providerProfile.skills = parsedSkills;
+        user.providerProfile.serviceAreas = parsedWorkingAreas;
+        user.providerProfile.experienceYears = years;
+
+        // Save the same photo as the provider's account profile photo
+        user.providerProfile.profilePhoto = profilePhotoFilename;
+
+        await user.save();
 
         return res.status(201).json({
             success: true,
@@ -165,10 +185,12 @@ const submitProviderApplication = async (req, res, next) => {
                 submittedAt: application.createdAt
             }
         });
+
     } catch (error) {
         next(error);
     }
 };
+
 
 // @desc    Get logged-in provider's application status
 // @route   GET /api/provider-applications/me
@@ -193,10 +215,12 @@ const getMyProviderApplication = async (req, res, next) => {
             success: true,
             application
         });
+
     } catch (error) {
         next(error);
     }
 };
+
 
 module.exports = {
     submitProviderApplication,
