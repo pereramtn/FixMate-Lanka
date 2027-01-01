@@ -127,27 +127,27 @@ const apiLimiter = rateLimit({
 
 app.use("/api", apiLimiter);
 
-// AUTHENTICATION RATE LIMITING
+// // AUTHENTICATION RATE LIMITING
 
-const authLimiter = rateLimit({
-    windowMs: 15 * 60 * 1000,
-    limit: 10,
-    standardHeaders: "draft-8",
-    legacyHeaders: false,
+// const authLimiter = rateLimit({
+//     windowMs: 15 * 60 * 1000,
+//     limit: 10,
+//     standardHeaders: "draft-8",
+//     legacyHeaders: false,
 
-    message: {
-        success: false,
-        message: "Too many authentication attempts. Please try again after 15 minutes."
-    }
-});
+//     message: {
+//         success: false,
+//         message: "Too many authentication attempts. Please try again after 15 minutes."
+//     }
+// });
 
-app.use("/api/auth", authLimiter);
+// app.use("/api/auth", authLimiter);
 
 // API ROUTES
 
 app.use("/api/auth", authRoutes);
 app.use("/api/admin", adminRoutes);
-app.use("/api/categories", categoryRoutes);
+app.use("/api", categoryRoutes);
 app.use("/api/providers", providerRoutes);
 app.use("/api/bookings", bookingRoutes);
 app.use("/api/notifications", notificationRoutes);
