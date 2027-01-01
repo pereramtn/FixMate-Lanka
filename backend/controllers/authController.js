@@ -1,5 +1,6 @@
 
 const User = require("../models/User");
+const generateToken = require("../utils/generateToken");
 
 // @desc    Register Customer or Service Provider
 // @route   POST /api/auth/register
@@ -18,7 +19,6 @@ const registerUser = async (req, res, next) => {
             experienceYears
         } = req.body;
 
-        // Required field validation
         if (!fullName || !email || !phone || !password) {
             return res.status(400).json({
                 success: false,
@@ -26,7 +26,6 @@ const registerUser = async (req, res, next) => {
             });
         }
 
-        // Prevent public admin registration
         if (role && !["customer", "provider"].includes(role)) {
             return res.status(400).json({
                 success: false,
@@ -34,7 +33,6 @@ const registerUser = async (req, res, next) => {
             });
         }
 
-        // Validate password length
         if (password.length < 8) {
             return res.status(400).json({
                 success: false,
@@ -42,7 +40,6 @@ const registerUser = async (req, res, next) => {
             });
         }
 
-        // Check existing email
         const existingUser = await User.findOne({
             email: email.toLowerCase().trim()
         });
@@ -56,7 +53,6 @@ const registerUser = async (req, res, next) => {
 
         const userRole = role || "customer";
 
-        // Create new user
         const user = await User.create({
             fullName,
             email,
@@ -94,6 +90,7 @@ const registerUser = async (req, res, next) => {
     }
 };
 
+
 // @desc    Login Customer, Service Provider or Admin
 // @route   POST /api/auth/login
 // @access  Public
@@ -109,7 +106,6 @@ const loginUser = async (req, res, next) => {
             });
         }
 
-        // Find user and include password for comparison
         const user = await User.findOne({
             email: email.toLowerCase().trim()
         }).select("+password");
@@ -121,7 +117,6 @@ const loginUser = async (req, res, next) => {
             });
         }
 
-        // Check account status
         if (user.accountStatus !== "active") {
             return res.status(403).json({
                 success: false,
@@ -129,17 +124,12 @@ const loginUser = async (req, res, next) => {
             });
         }
 
-        // Check email verification
-        // Existing admin accounts are exempt from public email verification.
         if (user.role !== "admin" && !user.isEmailVerified) {
             return res.status(403).json({
                 success: false,
                 message: "Please verify your email address before logging in."
             });
         }
-
-        // Generate JWT
-        const generateToken = require("../utils/generateToken");
 
         const token = generateToken(user._id, user.role);
 
@@ -153,7 +143,8 @@ const loginUser = async (req, res, next) => {
                 email: user.email,
                 phone: user.phone,
                 role: user.role,
-                providerVerificationStatus: user.providerVerificationStatus
+                providerVerificationStatus: user.providerVerificationStatus,
+                providerProfile: user.providerProfile
             }
         });
 
@@ -192,9 +183,168 @@ const getMyProfile = async (req, res, next) => {
 };
 
 
+// @desc    Update logged-in admin profile
+// @route   PATCH /api/auth/admin-profile
+// @access  Admin only
+
+const updateAdminProfile = async (req, res, next) => {
+    try {
+        const { fullName, phone } = req.body;
+
+        if (!fullName || !phone) {
+            return res.status(400).json({
+                success: false,
+                message: "Full name and phone number are required."
+            });
+        }
+
+        const trimmedName = fullName.trim();
+        const trimmedPhone = phone.trim();
+
+        if (trimmedName.length < 3 || trimmedName.length > 100) {
+            return res.status(400).json({
+                success: false,
+                message: "Full name must contain 3 to 100 characters."
+            });
+        }
+
+        if (!/^[0-9+\-\s()]{7,20}$/.test(trimmedPhone)) {
+            return res.status(400).json({
+                success: false,
+                message: "Please provide a valid phone number."
+            });
+        }
+
+        const admin = await User.findById(req.user.id);
+
+        if (!admin || admin.role !== "admin") {
+            return res.status(404).json({
+                success: false,
+                message: "Admin account not found."
+            });
+        }
+
+        admin.fullName = trimmedName;
+        admin.phone = trimmedPhone;
+
+        await admin.save();
+
+        return res.status(200).json({
+            success: true,
+            message: "Admin profile updated successfully!",
+            user: {
+                id: admin._id,
+                fullName: admin.fullName,
+                email: admin.email,
+                phone: admin.phone,
+                role: admin.role,
+                accountStatus: admin.accountStatus
+            }
+        });
+
+    } catch (error) {
+        next(error);
+    }
+};
+
+
+
+// @desc    Change authenticated user's account password
+// @route   PATCH /api/auth/change-password
+// @access  Private - Customer, Provider and Admin
+
+const changePassword = async (req, res, next) => {
+    try {
+        const {
+            currentPassword,
+            newPassword,
+            confirmPassword
+        } = req.body;
+
+        // Required fields
+        if (!currentPassword || !newPassword || !confirmPassword) {
+            return res.status(400).json({
+                success: false,
+                message: "Please provide all password fields."
+            });
+        }
+
+        // Password length
+        if (newPassword.length < 8) {
+            return res.status(400).json({
+                success: false,
+                message: "New password must contain at least 8 characters."
+            });
+        }
+
+        // Password strength
+        if (
+            !/[A-Z]/.test(newPassword) ||
+            !/[a-z]/.test(newPassword) ||
+            !/[0-9]/.test(newPassword)
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Password must contain uppercase, lowercase and a number."
+            });
+        }
+
+        // Confirm password
+        if (newPassword !== confirmPassword) {
+            return res.status(400).json({
+                success: false,
+                message: "New password and confirmation do not match."
+            });
+        }
+
+        if (currentPassword === newPassword) {
+            return res.status(400).json({
+                success: false,
+                message: "New password must be different from current password."
+            });
+        }
+
+        // Get user with password hash
+        const user = await User.findById(req.user.id).select("+password");
+
+        if (!user) {
+            return res.status(404).json({
+                success: false,
+                message: "User account not found."
+            });
+        }
+
+        // Verify current password
+        const isPasswordCorrect = await user.comparePassword(currentPassword);
+
+        if (!isPasswordCorrect) {
+            return res.status(401).json({
+                success: false,
+                message: "Current password is incorrect."
+            });
+        }
+
+        // Update password
+        // User model pre-save hook automatically hashes it.
+        user.password = newPassword;
+
+        await user.save();
+
+        return res.status(200).json({
+            success: true,
+            message: "Password changed successfully."
+        });
+
+    } catch (error) {
+        next(error);
+    }
+};
+
 
 module.exports = {
     registerUser,
     loginUser,
-    getMyProfile
+    getMyProfile,
+    changePassword,
+    updateAdminProfile
 };

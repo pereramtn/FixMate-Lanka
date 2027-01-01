@@ -40,10 +40,10 @@ const userSchema = new mongoose.Schema(
         },
 
         accountStatus: {
-    type: String,
-    enum: ["pending", "active", "suspended"],
-    default: "active"
-},
+            type: String,
+            enum: ["pending", "active", "suspended"],
+            default: "active"
+        },
 
         isEmailVerified: {
             type: Boolean,
@@ -75,6 +75,11 @@ const userSchema = new mongoose.Schema(
                 type: String,
                 trim: true,
                 maxlength: 500,
+                default: ""
+            },
+
+            profilePhoto: {
+                type: String,
                 default: ""
             },
 
