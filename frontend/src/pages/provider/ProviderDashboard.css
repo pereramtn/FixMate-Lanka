@@ -1,0 +1,384 @@
+
+/* ==============================
+   PROVIDER DASHBOARD
+============================== */
+
+.provider-dashboard {
+    width: 100%;
+    max-width: 1600px;
+    margin: 0 auto;
+}
+
+
+/* ==============================
+   WELCOME SECTION
+============================== */
+
+.provider-welcome-section {
+    width: 100%;
+    min-height: 230px;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    padding: 35px 45px;
+
+    position: relative;
+    overflow: hidden;
+
+    background: linear-gradient(
+        120deg,
+        #24140F,
+        #3B241A 65%,
+        #7D3C1B
+    );
+
+    border-radius: 18px;
+    box-shadow: 0 10px 30px rgba(36, 20, 15, 0.12);
+}
+
+.provider-welcome-content {
+    position: relative;
+    z-index: 2;
+    max-width: 650px;
+}
+
+.provider-welcome-label {
+    display: inline-block;
+
+    color: #F4A340;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 2px;
+
+    margin-bottom: 12px;
+}
+
+.provider-welcome-content h2 {
+    color: #FFFFFF;
+    font-size: 29px;
+    font-weight: 800;
+
+    margin-bottom: 12px;
+}
+
+.provider-welcome-content p {
+    color: #E8DCD3;
+    font-size: 14px;
+    line-height: 1.7;
+
+    margin-bottom: 23px;
+}
+
+.provider-welcome-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+
+    padding: 12px 20px;
+
+    background: #E87924;
+    color: #FFFFFF;
+
+    border-radius: 8px;
+    text-decoration: none;
+
+    font-size: 13px;
+    font-weight: 700;
+
+    transition: all 0.25s ease;
+}
+
+.provider-welcome-button:hover {
+    background: #F4A340;
+    color: #24140F;
+    transform: translateY(-2px);
+}
+
+.provider-welcome-icon {
+    width: 145px;
+    height: 145px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    margin-right: 30px;
+
+    color: rgba(244, 163, 64, 0.85);
+    font-size: 85px;
+
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(244, 163, 64, 0.2);
+    border-radius: 50%;
+}
+
+
+/* ==============================
+   SECTION HEADING
+============================== */
+
+.provider-section-heading {
+    margin: 35px 0 20px;
+}
+
+.provider-section-heading h4 {
+    color: #24140F;
+    font-size: 19px;
+    font-weight: 800;
+
+    margin-bottom: 6px;
+}
+
+.provider-section-heading p {
+    color: #81746D;
+    font-size: 13px;
+
+    margin: 0;
+}
+
+
+/* ==============================
+   STATISTICS GRID
+============================== */
+
+.provider-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.provider-stat-card {
+    min-height: 145px;
+
+    display: flex;
+    align-items: flex-start;
+    gap: 15px;
+
+    padding: 23px 20px;
+
+    background: #FFFFFF;
+    border: 1px solid #E9DED5;
+    border-radius: 13px;
+
+    box-shadow: 0 5px 18px rgba(36, 20, 15, 0.04);
+
+    transition: all 0.25s ease;
+}
+
+.provider-stat-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 10px 25px rgba(36, 20, 15, 0.09);
+}
+
+.provider-stat-icon {
+    width: 45px;
+    height: 45px;
+
+    flex-shrink: 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border-radius: 11px;
+    font-size: 19px;
+}
+
+.provider-stat-icon.orange {
+    background: #FFF0E4;
+    color: #E87924;
+}
+
+.provider-stat-icon.green {
+    background: #E8F5ED;
+    color: #198754;
+}
+
+.provider-stat-icon.yellow {
+    background: #FFF6DD;
+    color: #D49A18;
+}
+
+.provider-stat-icon.brown {
+    background: #F2E9E3;
+    color: #A65324;
+}
+
+.provider-stat-details {
+    min-width: 0;
+}
+
+.provider-stat-details p {
+    color: #81746D;
+    font-size: 12px;
+    font-weight: 600;
+
+    margin: 0 0 8px;
+}
+
+.provider-stat-details h3 {
+    color: #24140F;
+    font-size: 26px;
+    font-weight: 800;
+
+    margin: 0 0 6px;
+}
+
+.provider-stat-details span {
+    color: #A69A93;
+    font-size: 10px;
+}
+
+
+/* ==============================
+   QUICK ACTIONS
+============================== */
+
+.provider-quick-heading {
+    margin-top: 38px;
+}
+
+.provider-quick-actions {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.provider-action-card {
+    min-height: 110px;
+
+    display: flex;
+    align-items: center;
+    gap: 15px;
+
+    padding: 20px;
+
+    background: #FFFFFF;
+    border: 1px solid #E9DED5;
+    border-radius: 12px;
+
+    text-decoration: none;
+
+    transition: all 0.25s ease;
+}
+
+.provider-action-card:hover {
+    border-color: #D9A17F;
+    transform: translateY(-3px);
+    box-shadow: 0 8px 22px rgba(36, 20, 15, 0.07);
+}
+
+.provider-action-icon {
+    width: 43px;
+    height: 43px;
+
+    flex-shrink: 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background: #F8F0E9;
+    color: #A65324;
+
+    border-radius: 10px;
+    font-size: 18px;
+}
+
+.provider-action-card h5 {
+    color: #3B241A;
+    font-size: 13px;
+    font-weight: 700;
+
+    margin: 0 0 6px;
+}
+
+.provider-action-card p {
+    color: #81746D;
+    font-size: 11px;
+    line-height: 1.5;
+
+    margin: 0;
+}
+
+.provider-action-arrow {
+    margin-left: auto;
+    flex-shrink: 0;
+
+    color: #A65324;
+    font-size: 13px;
+}
+
+
+/* ==============================
+   RESPONSIVE DESIGN
+============================== */
+
+@media (max-width: 1100px) {
+
+    .provider-stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .provider-quick-actions {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 768px) {
+
+    .provider-welcome-section {
+        padding: 30px;
+    }
+
+    .provider-welcome-content h2 {
+        font-size: 24px;
+    }
+
+    .provider-welcome-icon {
+        width: 100px;
+        height: 100px;
+        font-size: 55px;
+        margin-right: 0;
+    }
+}
+
+@media (max-width: 576px) {
+
+    .provider-welcome-section {
+        min-height: auto;
+        padding: 25px 20px;
+    }
+
+    .provider-welcome-content h2 {
+        font-size: 21px;
+    }
+
+    .provider-welcome-content p {
+        font-size: 12px;
+    }
+
+    .provider-welcome-icon {
+        display: none;
+    }
+
+    .provider-stats-grid {
+        grid-template-columns: 1fr;
+        gap: 13px;
+    }
+
+    .provider-stat-card {
+        min-height: 120px;
+        padding: 18px;
+    }
+
+    .provider-quick-actions {
+        grid-template-columns: 1fr;
+    }
+
+    .provider-section-heading {
+        margin-top: 28px;
+    }
+}
