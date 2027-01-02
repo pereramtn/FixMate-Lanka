@@ -8,8 +8,25 @@ import Login from "./pages/auth/Login";
 import Register from "./pages/auth/Register";
 import VerifyEmail from "./pages/auth/VerifyEmail";
 
+// Admin Pages
+import ProviderApplications from "./pages/admin/ProviderApplications";
+import ManageUsers from "./pages/admin/ManageUsers";
+import ManageCategories from "./pages/admin/ManageCategories";
+import ManageBookings from "./pages/admin/ManageBookings";
+import ManageReviews from "./pages/admin/ManageReviews";
+import Reports from "./pages/admin/Reports";
+import AdminProfile from "./pages/admin/AdminProfile";
+import AdminDashboard from "./pages/admin/AdminDashboard";
+
+// Provider Pages
 import ProviderApplication from "./pages/provider/ProviderApplication";
 import ProviderApplicationPending from "./pages/provider/ProviderApplicationPending";
+import ProviderDashboard from "./pages/provider/ProviderDashboard";
+import ProviderBookings from "./pages/provider/ProviderBookings";
+import ProviderServices from "./pages/provider/ProviderServices";
+import ProviderReviews from "./pages/provider/ProviderReviews";
+import ProviderNotifications from "./pages/provider/ProviderNotifications";
+import ProviderProfile from "./pages/provider/ProviderProfile";
 
 import DashboardLayout from "./components/layout/DashboardLayout";
 
@@ -84,6 +101,8 @@ function App() {
                         path="/provider/application-pending"
                         element={<ProviderApplicationPending />}
                     />
+
+
                 </Route>
 
 
@@ -98,35 +117,38 @@ function App() {
                     }
                 >
                     <Route element={<DashboardLayout />}>
+
+                        {/* Provider Dashboard */}
                         <Route
                             path="/provider/dashboard"
-                            element={<h1>Provider Dashboard</h1>}
+                            element={<ProviderDashboard />}
                         />
 
                         <Route
                             path="/provider/bookings"
-                            element={<h1>Booking Requests</h1>}
+                            element={<ProviderBookings />}
                         />
 
                         <Route
                             path="/provider/services"
-                            element={<h1>My Services</h1>}
+                            element={<ProviderServices />}
                         />
 
                         <Route
                             path="/provider/reviews"
-                            element={<h1>My Reviews</h1>}
+                            element={<ProviderReviews />}
                         />
 
                         <Route
                             path="/provider/notifications"
-                            element={<h1>Notifications</h1>}
+                            element={<ProviderNotifications />}
                         />
 
                         <Route
-                            path="/provider/profile"
-                            element={<h1>My Profile</h1>}
+                            path="profile"
+                            element={<ProviderProfile />}
                         />
+
                     </Route>
                 </Route>
 
@@ -135,45 +157,34 @@ function App() {
 
                 <Route element={<ProtectedRoute allowedRoles={["admin"]} />}>
                     <Route element={<DashboardLayout />}>
+
                         <Route
                             path="/admin/dashboard"
-                            element={<h1>Admin Dashboard</h1>}
-                        />
+                            element={<AdminDashboard />} />
 
                         <Route
                             path="/admin/users"
-                            element={<h1>Manage Users</h1>}
+                            element={<ManageUsers />}
                         />
 
                         <Route
                             path="/admin/provider-applications"
-                            element={<h1>Provider Applications</h1>}
+                            element={<ProviderApplications />}
                         />
 
                         <Route
                             path="/admin/categories"
-                            element={<h1>Manage Categories</h1>}
+                            element={<ManageCategories />}
                         />
 
-                        <Route
-                            path="/admin/bookings"
-                            element={<h1>Manage Bookings</h1>}
-                        />
+                        <Route path="/admin/bookings" element={<ManageBookings />} />
 
-                        <Route
-                            path="/admin/reviews"
-                            element={<h1>Manage Reviews</h1>}
-                        />
+                        <Route path="/admin/reviews" element={<ManageReviews />} />
 
-                        <Route
-                            path="/admin/reports"
-                            element={<h1>Reports</h1>}
-                        />
+                        <Route path="/admin/reports" element={<Reports />} />
 
-                        <Route
-                            path="/admin/profile"
-                            element={<h1>My Profile</h1>}
-                        />
+                        <Route path="/admin/profile" element={<AdminProfile />} />
+
                     </Route>
                 </Route>
 
