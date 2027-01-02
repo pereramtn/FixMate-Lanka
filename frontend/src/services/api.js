@@ -9,4 +9,20 @@ const api = axios.create({
     timeout: 15000
 });
 
+// Automatically attach JWT token to every API request
+api.interceptors.request.use(
+    (config) => {
+        const token = localStorage.getItem("fixmateToken");
+
+        if (token) {
+            config.headers.Authorization = `Bearer ${token}`;
+        }
+
+        return config;
+    },
+    (error) => {
+        return Promise.reject(error);
+    }
+);
+
 export default api;
